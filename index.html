@@ -36,20 +36,20 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30p
 <section class="card wide"><h2>Conferência e segurança dos dados</h2><p class="muted">Faça backup frequente e teste com códigos reais antes do inventário oficial. Não use simultaneamente em vários celulares: os dados não sincronizam entre dispositivos.</p></section>
 </main>
 <footer>Inventário Fácil • ferramenta de apoio à contagem • dados armazenados neste navegador</footer>
-<div id="modal"><div id="sheet"><h2>Quantidade encontrada</h2><div id="productLabel" class="muted"></div><label>Código do produto — confira com o rótulo</label><input id="confirmedCode" type="text" inputmode="numeric" autocomplete="off" maxlength="20"><label>Quantidade física</label><input id="qty" class="qtyinput" type="number" min="0" step="1" value="1"><label>Observação (opcional)</label><input id="note" placeholder="Ex.: caixa aberta"><div class="row" style="margin-top:14px"><button id="cancel">Cancelar</button><button class="primary" id="confirm">Salvar quantidade</button></div><p class="muted">Ao reler o mesmo código, você pode somar a quantidade ou substituir o total.</p><div class="row"><button class="soft" id="addExisting">Somar quantidade</button><button id="replaceExisting">Substituir total</button></div></div></div>
+<div id="modal"><div id="sheet"><h2>Quantidade encontrada</h2><div id="productLabel" class="muted"></div><label>Código do produto — confira com o rótulo</label><input id="confirmedCode" type="text" inputmode="numeric" autocomplete="off" maxlength="20"><label>Quantidade física</label><div id="qtyHint" class="muted"></div><input id="qty" class="qtyinput" type="number" min="0" step="any" placeholder="Digite a quantidade"><label>Observação (opcional)</label><input id="note" placeholder="Ex.: caixa aberta"><div class="row" style="margin-top:14px"><button id="cancel">Cancelar</button><button class="primary" id="replaceExisting">Salvar como total</button></div><div class="row"><button class="soft" id="addExisting">Somar à quantidade já registrada</button></div><p class="muted">Para um produto novo, informe a quantidade encontrada. Para um produto já contado, escolha se deseja somar ou substituir o total anterior.</p></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-let records=read('almox_records',{}),catalog=read('almox_catalog',{}),logs=read('almox_logs',[]),currentCode='',stream=null,detector=null,scanning=false,zxingReader=null,lastScanned='',lastScanAt=0,cameraTrack=null,scanLoopTimer=null,scanBusy=false,torchOn=false,zoomTimer=null,candidateCode='',candidateCount=0,candidateAt=0;
+let records=read('almox_records',{}),catalog=read('almox_catalog',{}),logs=read('almox_logs',[]),currentCode='',stream=null,detector=null,scanning=false,zxingReader=null,lastScanned='',lastScanAt=0,cameraTrack=null,scanLoopTimer=null,scanBusy=false,torchOn=false,zoomTimer=null,candidateCode='',candidateCount=0,candidateAt=0,candidateLastSeen=0,lastZXingTry=0,scanStartedAt=0,zxingPromise=null;
 function persist(){localStorage.setItem('almox_records',JSON.stringify(records));localStorage.setItem('almox_catalog',JSON.stringify(catalog));localStorage.setItem('almox_logs',JSON.stringify(logs));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function label(code){return catalog[code]?.name||''}
 function render(){let keys=Object.keys(records),units=keys.reduce((s,k)=>s+Number(records[k].qty||0),0);$('productsN').textContent=keys.length;$('unitsN').textContent=units;$('readsN').textContent=logs.length;let f=$('filter').value.toLowerCase();$('items').innerHTML=keys.filter(k=>(k+' '+label(k)).toLowerCase().includes(f)).sort().map(k=>'<div class="item"><div><strong>'+esc(label(k)||'Produto sem descrição')+'</strong><code>'+esc(k)+'</code><small class="muted">'+esc(records[k].updated||'')+'</small></div><div class="qty">'+records[k].qty+'</div><button onclick="editRecord(\''+encodeURIComponent(k)+'\')">Editar</button></div>').join('')||'<p class="muted">Nenhum item contado ainda.</p>'}
-function openModal(code){currentCode=code;$('productLabel').textContent=label(code)?label(code):'Confira os dígitos impressos no produto.';$('confirmedCode').value=code;$('qty').value=records[code]?.qty??1;$('note').value='';$('modal').style.display='flex';$('qty').focus()}
+function openModal(code){currentCode=code;$('productLabel').textContent=label(code)?label(code):'Confira os dígitos impressos no produto.';$('confirmedCode').value=code;$('qty').value='';$('qtyHint').textContent=records[code]?'Já existe uma contagem de '+records[code].qty+'. Digite a quantidade desta conferência.':'Produto ainda não contado. Digite a quantidade encontrada.';$('note').value='';$('modal').style.display='flex';$('qty').focus()}
 function closeModal(){$('modal').style.display='none'}
 function save(code,qty,mode,note=''){qty=Math.max(0,Number(qty)||0);let old=records[code]?.qty||0,total=mode==='add'?old+qty:qty;records[code]={qty:total,updated:new Date().toLocaleString('pt-BR'),note};logs.push({time:new Date().toISOString(),session:$('session').value,code,name:label(code),entered:qty,mode,total,note});persist();closeModal();$('scanStatus').textContent='Registrado: '+code+' → '+total}
-function submitModal(mode){const code=$('confirmedCode').value.trim();if(!code){alert('Informe o código do produto.');$('confirmedCode').focus();return}if(/^\d{13}$/.test(code)&&!validEAN13(code)){alert('Este EAN-13 está com o dígito verificador incorreto. Confira os 13 números no rótulo.');$('confirmedCode').focus();return}save(code,$('qty').value,mode,$('note').value)}
-$('confirm').onclick=()=>submitModal('replace');$('addExisting').onclick=()=>submitModal('add');$('replaceExisting').onclick=()=>submitModal('replace');$('cancel').onclick=closeModal;
+function submitModal(mode){const code=$('confirmedCode').value.trim(),rawQty=$('qty').value.trim();if(!code){alert('Informe o código do produto.');$('confirmedCode').focus();return}if(/^\d{13}$/.test(code)&&!validEAN13(code)){alert('Este EAN-13 está com o dígito verificador incorreto. Confira os 13 números no rótulo.');$('confirmedCode').focus();return}if(rawQty===''||!Number.isFinite(Number(rawQty))||Number(rawQty)<0){alert('Informe uma quantidade válida antes de salvar.');$('qty').focus();return}save(code,rawQty,mode,$('note').value)}
+$('addExisting').onclick=()=>submitModal('add');$('replaceExisting').onclick=()=>submitModal('replace');$('cancel').onclick=closeModal;
 $('manualBtn').onclick=()=>{let c=$('manual').value.trim();if(c){openModal(c);$('manual').value=''}};$('manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('manualBtn').click()});$('filter').oninput=render;
 window.editRecord=encoded=>openModal(decodeURIComponent(encoded));
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
@@ -70,27 +70,27 @@ function validEAN13(value){
 }
 function acceptScan(code,format){
   code=String(code||'').trim().replace(/\s+/g,'');
-  if(!code)return;
+  if(!code)return false;
   const fmt=String(format||'').toLowerCase();
-  const isEAN13=fmt==='ean_13'||(window.ZXing&&format===ZXing.BarcodeFormat.EAN_13);
-  if(!isEAN13||!/^\d{13}$/.test(code)||!validEAN13(code)){
-    candidateCode='';candidateCount=0;candidateAt=0;
-    $('scanStatus').textContent='Leitura descartada: o sistema só aceita EAN-13 válido com 13 dígitos. Alinhe o código inteiro e tente novamente.';
-    return;
-  }
+  const isEAN13=fmt==='ean_13'||(window.ZXing&&(format===ZXing.BarcodeFormat.EAN_13||String(format)==String(ZXing.BarcodeFormat.EAN_13)));
+  if(!isEAN13||!/^\d{13}$/.test(code)||!validEAN13(code))return false;
   const now=Date.now();
-  if(now-candidateAt>3000||candidateCode!==code){candidateCode=code;candidateCount=1;}
-  else{candidateCount++;}
-  candidateAt=now;
-  if(candidateCount<3){
-    $('scanStatus').textContent='EAN-13 válido detectado: '+code+'. Confirmando leitura ('+candidateCount+'/3)…';
-    return;
+  if(candidateCode!==code||now-candidateLastSeen>5000){
+    candidateCode=code;candidateCount=1;candidateAt=now;
+  }else if(now-candidateAt>=450){
+    candidateCount++;candidateAt=now;
   }
-  if(code===lastScanned&&now-lastScanAt<1400)return;
-  candidateCode='';candidateCount=0;candidateAt=0;
+  candidateLastSeen=now;
+  if(candidateCount<2){
+    $('scanStatus').textContent='EAN-13 válido: '+code+'. Confirmando em mais uma leitura…';
+    return false;
+  }
+  if(code===lastScanned&&now-lastScanAt<1400)return false;
+  candidateCode='';candidateCount=0;candidateAt=0;candidateLastSeen=0;
   lastScanned=code;lastScanAt=now;
   beep();openModal(code);
-  $('scanStatus').textContent='Código confirmado em três leituras: '+code;
+  $('scanStatus').textContent='Código confirmado: '+code;
+  return true;
 }
 async function configureCameraControls(){
   const caps=cameraTrack?.getCapabilities?cameraTrack.getCapabilities():{};
@@ -119,22 +119,25 @@ async function startCamera(){
     cameraTrack=stream.getVideoTracks()[0];
     $('video').srcObject=stream;$('cameraStage').style.display='block';$('video').style.display='block';
     await $('video').play();
-    scanning=true;$('start').disabled=true;$('stop').disabled=false;lastScanned='';candidateCode='';candidateCount=0;candidateAt=0;
+    scanning=true;$('start').disabled=true;$('stop').disabled=false;
+    lastScanned='';candidateCode='';candidateCount=0;candidateAt=0;candidateLastSeen=0;lastZXingTry=0;scanStartedAt=Date.now();
     await configureCameraControls();
     const supported=window.BarcodeDetector&&BarcodeDetector.getSupportedFormats?await BarcodeDetector.getSupportedFormats().catch(()=>[]):[];
-    const preferredFormats=['ean_13'];
-    const formats=preferredFormats.filter(f=>supported.includes(f));
-    if(formats.includes('ean_13')){
-      try{detector=new BarcodeDetector({formats});}
-      catch{detector=null;}
+    detector=null;
+    if(supported.includes('ean_13')){
+      try{detector=new BarcodeDetector({formats:['ean_13']});}catch{detector=null;}
     }
-    if(detector){
-      $('scanStatus').textContent='Leitor EAN-13 pronto. Centralize as barras na faixa e aguarde o foco.';
-    }else{
-      $('scanStatus').textContent='Preparando leitor de códigos EAN-13…';
-      await loadZXing();
-    }
-    if(scanning)scanLoop();
+    if(detector)$('scanStatus').textContent='Leitor da câmera ativado. Preparando um segundo leitor para tentar novamente quando necessário…';
+    else $('scanStatus').textContent='Ativando leitor EAN-13…';
+    loadZXing().then(ok=>{
+      if(!scanning)return;
+      $('scanStatus').textContent=detector&&ok
+        ?'Dois leitores EAN-13 ativos. Aguarde a confirmação de duas leituras iguais.'
+        :ok?'Leitor EAN-13 ativo. Aguarde a confirmação de duas leituras iguais.'
+        :detector?'Leitor da câmera ativo. O leitor auxiliar não carregou; tente centralizar o código e ajustar o zoom.'
+        :'Leitor auxiliar indisponível. Confira a conexão ou digite o código manualmente.';
+    });
+    scanLoop();
   }catch(e){
     stopCamera();
     alert('Não foi possível abrir a câmera. Verifique a permissão do navegador e tente novamente. Detalhe: '+e.message);
@@ -145,38 +148,60 @@ async function scanLoop(){
   if($('modal').style.display!=='flex'&&!scanBusy){
     scanBusy=true;
     try{
+      const readings=new Set();
       if(detector){
-        const hits=await detector.detect($('video'));
-        if(hits.length){
-          const hit=hits.find(x=>x.format==='ean_13');
-          if(hit)acceptScan(hit.rawValue,hit.format);
-        }
-      }else if(zxingReader){
+        try{
+          const hits=await detector.detect($('video'));
+          for(const hit of hits){
+            if(hit.format==='ean_13'&&validEAN13(String(hit.rawValue||'')))readings.add(String(hit.rawValue));
+          }
+        }catch{}
+      }
+      const now=Date.now();
+      if(zxingReader&&now-lastZXingTry>=550){
+        lastZXingTry=now;
         try{
           const result=await zxingReader.decodeFromVideoElement($('video'));
-          if(result){const type=result.getBarcodeFormat?.();const fmt=(type===ZXing.BarcodeFormat.EAN_13||String(type||'').toLowerCase().includes('ean_13'))?'ean_13':String(type||'');acceptScan(result.getText(),fmt);}
+          if(result){
+            const type=result.getBarcodeFormat?.();
+            const isEAN13=type===ZXing.BarcodeFormat.EAN_13||String(type||'').toLowerCase().includes('ean_13')||String(type)==String(ZXing.BarcodeFormat.EAN_13);
+            const value=String(result.getText()||'').trim();
+            if(isEAN13&&validEAN13(value))readings.add(value);
+          }
         }catch{}
+      }
+      if(readings.size===1){
+        acceptScan([...readings][0],'ean_13');
+      }else if(readings.size>1){
+        candidateCode='';candidateCount=0;candidateAt=0;candidateLastSeen=0;
+        $('scanStatus').textContent='Os leitores identificaram códigos diferentes. Centralize somente um código de barras na faixa.';
+      }else if(Date.now()-scanStartedAt>7000&&candidateCount===0){
+        $('scanStatus').textContent='Ainda não consegui ler este código. Limpe a lente, alinhe as barras na faixa, afaste um pouco o celular ou ajuste o zoom.';
       }
     }catch{}
     finally{scanBusy=false;}
   }
-  if(scanning)scanLoopTimer=setTimeout(scanLoop,180);
+  if(scanning)scanLoopTimer=setTimeout(scanLoop,230);
 }
-async function loadZXing(){
-  $('scanStatus').textContent='Carregando leitor EAN-13 alternativo…';
-  const s=document.createElement('script');
-  s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
-  s.onload=()=>{
-    try{
-      const hints=new Map();
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13]);
-      hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-      zxingReader=new ZXing.BrowserMultiFormatReader(hints);
-      $('scanStatus').textContent='Leitor EAN-13 alternativo pronto. Centralize as barras e aguarde o foco.';
-    }catch(e){$('scanStatus').textContent='Leitor alternativo indisponível. Digite o código manualmente.';}
-  };
-  s.onerror=()=>{$('scanStatus').textContent='Não foi possível carregar o leitor. Use a entrada manual.';};
-  document.head.appendChild(s);
+function loadZXing(){
+  if(zxingReader)return Promise.resolve(true);
+  if(zxingPromise)return zxingPromise;
+  zxingPromise=new Promise(resolve=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+    s.onload=()=>{
+      try{
+        const hints=new Map();
+        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13]);
+        hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+        zxingReader=new ZXing.BrowserMultiFormatReader(hints);
+        resolve(true);
+      }catch(e){resolve(false);}
+    };
+    s.onerror=()=>resolve(false);
+    document.head.appendChild(s);
+  });
+  return zxingPromise;
 }
 $('flashToggle').onclick=async()=>{
   if(!cameraTrack)return;
@@ -196,7 +221,7 @@ $('zoomRange').oninput=()=>{
   },120);
 };
 function stopCamera(){
-  scanning=false;clearTimeout(scanLoopTimer);clearTimeout(zoomTimer);candidateCode='';candidateCount=0;candidateAt=0;
+  scanning=false;clearTimeout(scanLoopTimer);clearTimeout(zoomTimer);candidateCode='';candidateCount=0;candidateAt=0;candidateLastSeen=0;lastZXingTry=0;scanStartedAt=0;
   if(zxingReader)try{zxingReader.reset()}catch{}
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=null;cameraTrack=null;detector=null;zxingReader=null;scanBusy=false;torchOn=false;
