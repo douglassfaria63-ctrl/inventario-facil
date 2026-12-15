@@ -1,4 +1,4 @@
-# Inventário Fácil Native — Scanner Engine
+# Inventário Native — Scanner Engine
 Android scaffold: WebView da aplicação atual integrado a scanner nativo CameraX + ML Kit.
 
 ## Abrir/compilar
