@@ -15,11 +15,12 @@ Aplicação web instalável (PWA) para apoiar inventários físicos de supermerc
 - Campo de quantidade começa vazio; é obrigatório informar a quantidade antes de salvar.
 - O CSV de produtos aceita código, descrição e unidade padrão (`codigo;descricao;unidade`); a mesma consulta vale para código digitado e leitura pela câmera.
 - Quantidades são armazenadas com unidade. Produtos existentes mantêm a unidade ao somar, e o app bloqueia soma entre unidades diferentes.
+- Para unir celulares sem sincronização online, salve o mesmo nome de inventário em todos e defina uma área por celular. Em cada um, use **Pacote para consolidar (JSON)**; no computador, importe os arquivos em [Consolidar inventários](https://douglassfaria63-ctrl.github.io/inventario-facil/consolidar.html) e baixe um único Excel. A consolidação acontece no navegador do computador; os arquivos não são enviados ao servidor.
 - Ao reler um produto já contado, identifica a duplicidade e prioriza somar a nova quantidade ao total anterior. A substituição fica disponível ao editar o registro.
 - Permite editar registros e informar códigos manualmente.
 - Cadastro opcional de produtos por CSV (código;descrição).
 - Exportação Excel (.xls compatível) com código de barras preservado como texto e quantidade inventariada em coluna numérica. No APK Android, o sistema pergunta onde salvar; no navegador, o download segue o comportamento da plataforma.
-- Backup e restauração em JSON.
+- Backup e restauração em JSON. O backup restaura os dados em um aparelho; pacotes de consolidação são arquivos separados que o utilitário do computador combina.
 
 ## Publicação
 O aplicativo é hospedado pelo GitHub Pages. Para publicar uma atualização, envie os arquivos atualizados para a branch `main`.
@@ -31,3 +32,4 @@ Limpe a lente, mantenha o código inteiro dentro da faixa, aproxime lentamente a
 O navegador pode expor uma única câmera lógica mesmo quando o celular tem várias lentes físicas. A resolução real depende do aparelho e é exibida na tela. Foco contínuo, zoom e lanterna também dependem do suporte do navegador e do hardware.
 
 A biblioteca ZXing é carregada por CDN; é necessária conexão com a internet na primeira carga do leitor. Os dados do inventário ficam no navegador/dispositivo em que foram lançados; não há sincronização automática entre celulares. Faça backups frequentes e valide a leitura com produtos reais antes do inventário oficial.
+
