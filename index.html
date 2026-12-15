@@ -22,7 +22,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:8px 0 5px}input{wid
 .zoomControl input{padding:0;flex:1;min-width:70px}
 #cameraMeta{margin-top:6px;min-height:18px}#scanStatus{padding:10px;background:#eef5f8;border-radius:10px;margin:10px 0;font-size:14px}
 .item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item code{display:block;color:var(--muted);word-break:break-all}.qty{font-size:20px;font-weight:750;white-space:nowrap}
-#modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:9}#sheet{background:#fff;border-radius:20px;padding:20px;width:min(100%,520px);box-shadow:0 15px 50px #0003}#sheet h2{margin-bottom:4px}.qtyinput{font-size:28px;text-align:center;font-weight:bold}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:9}#sheet{background:#fff;border-radius:20px;padding:20px 20px calc(20px + env(safe-area-inset-bottom));width:min(100%,520px);max-height:90dvh;overflow-y:auto;box-shadow:0 15px 50px #0003}#sheet h2{margin-bottom:4px}.qtyinput{font-size:28px;text-align:center;font-weight:bold}.duplicateNotice{display:none;background:#fff3cd;color:#664d03;border:1px solid #ffecb5;padding:12px;border-radius:12px;margin:12px 0;font-weight:650}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30px}
 @media(min-width:650px){main{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
 </style></head>
@@ -41,14 +41,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30p
 <div id="cameraMeta" class="muted"></div>
 <div id="scanStatus">Leitura contínua das barras pela câmera. Os números impressos servem para conferência.</div>
 <label>Código de barras (entrada manual)</label><div class="row"><input id="manual" placeholder="Digite ou cole o código"><button class="primary" id="manualBtn">Registrar</button></div>
-<p class="muted">O leitor interpreta as barras e espaços do código, não usa OCR dos números impressos. Aceita EAN-13, EAN-8 e UPC-A, com validação do dígito verificador. A câmera e a resolução serão selecionadas quando o navegador disponibilizar essas opções.</p>
+<p class="muted">O leitor interpreta as barras e espaços do código, não usa OCR dos números impressos. Aceita EAN-13, EAN-8, UPC-A e UPC-E, com validação do dígito verificador. A câmera e a resolução serão selecionadas quando o navegador disponibilizar essas opções.</p>
 </section>
 <section class="card"><h2>Cadastro de produtos (opcional)</h2><p class="muted">Importe CSV com código;descrição (ou code;description) para exibir o nome do produto ao ler o código.</p><input type="file" id="catalogFile" accept=".csv,text/csv"><button id="importCatalog" style="margin-top:8px;width:100%">Importar CSV de produtos</button><div id="catalogMsg" class="muted"></div></section>
-<section class="card wide"><div class="row"><h2 style="flex:2;margin:0">Contagem registrada</h2><input id="filter" placeholder="Filtrar código/descrição" style="max-width:260px"></div><div id="items"></div><div class="row" style="margin-top:12px"><button class="primary" id="exportCsv">Exportar CSV/Excel</button><button id="backup">Backup JSON</button><button id="restore">Restaurar backup</button><input type="file" id="restoreFile" accept=".json" hidden></div><div class="row" style="margin-top:8px"><button class="danger" id="clear">Apagar registros desta contagem</button></div></section>
+<section class="card wide"><div class="row"><h2 style="flex:2;margin:0">Contagem registrada</h2><input id="filter" placeholder="Filtrar código/descrição" style="max-width:260px"></div><div id="items"></div><div class="row" style="margin-top:12px"><button class="primary" id="exportCsv">Exportar Excel (.xls)</button><button id="backup">Backup JSON</button><button id="restore">Restaurar backup</button><input type="file" id="restoreFile" accept=".json" hidden></div><div class="row" style="margin-top:8px"><button class="danger" id="clear">Apagar registros desta contagem</button></div></section>
 <section class="card wide"><h2>Conferência e segurança dos dados</h2><p class="muted">Faça backup frequente e teste com códigos reais antes do inventário oficial. Não use simultaneamente em vários celulares: os dados não sincronizam entre dispositivos.</p></section>
 </main>
 <footer>Inventário Fácil • ferramenta de apoio à contagem • dados armazenados neste navegador</footer>
-<div id="modal"><div id="sheet"><h2>Quantidade encontrada</h2><div id="productLabel" class="muted"></div><label>Código do produto — confira com o rótulo</label><input id="confirmedCode" type="text" inputmode="numeric" autocomplete="off" maxlength="20"><label>Quantidade física</label><div id="qtyHint" class="muted"></div><input id="qty" class="qtyinput" type="number" min="0" step="any" placeholder="Digite a quantidade"><label>Observação (opcional)</label><input id="note" placeholder="Ex.: caixa aberta"><div class="row" style="margin-top:14px"><button id="cancel">Cancelar</button><button class="primary" id="replaceExisting">Salvar como total</button></div><div class="row"><button class="soft" id="addExisting">Somar à quantidade já registrada</button></div><p class="muted">Para um produto novo, informe a quantidade encontrada. Para um produto já contado, escolha se deseja somar ou substituir o total anterior.</p></div></div>
+<div id="modal"><div id="sheet"><h2>Quantidade encontrada</h2><div id="productLabel" class="muted"></div><div id="duplicateNotice" class="duplicateNotice" role="status"></div><label>Código do produto — confira com o rótulo</label><input id="confirmedCode" type="text" inputmode="numeric" autocomplete="off" maxlength="20"><label>Quantidade física</label><div id="qtyHint" class="muted"></div><input id="qty" class="qtyinput" type="number" min="0" step="any" placeholder="Digite a quantidade"><label>Observação (opcional)</label><input id="note" placeholder="Ex.: caixa aberta"><div class="row" style="margin-top:14px"><button id="cancel">Cancelar</button><button class="primary" id="replaceExisting">Salvar como total</button><button class="primary" id="addExisting">Somar quantidade</button></div><p class="muted" id="modalHelp">Informe a quantidade encontrada. A quantidade é obrigatória antes de salvar.</p></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -57,7 +57,7 @@ function persist(){localStorage.setItem('almox_records',JSON.stringify(records))
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function label(code){return catalog[code]?.name||''}
 function render(){let keys=Object.keys(records),units=keys.reduce((s,k)=>s+Number(records[k].qty||0),0);$('productsN').textContent=keys.length;$('unitsN').textContent=units;$('readsN').textContent=logs.length;let f=$('filter').value.toLowerCase();$('items').innerHTML=keys.filter(k=>(k+' '+label(k)).toLowerCase().includes(f)).sort().map(k=>'<div class="item"><div><strong>'+esc(label(k)||'Produto sem descrição')+'</strong><code>'+esc(k)+'</code><small class="muted">'+esc(records[k].updated||'')+'</small></div><div class="qty">'+records[k].qty+'</div><button onclick="editRecord(\''+encodeURIComponent(k)+'\')">Editar</button></div>').join('')||'<p class="muted">Nenhum item contado ainda.</p>'}
-function openModal(code){currentCode=code;$('productLabel').textContent=(label(code)?label(code)+' • ':'')+(currentFormat!=='manual'?currentFormat+' • ':'')+'Confira os dígitos impressos no produto.';$('confirmedCode').value=code;$('qty').value='';$('qtyHint').textContent=records[code]?'Já existe uma contagem de '+records[code].qty+'. Digite a quantidade desta conferência.':'Produto ainda não contado. Digite a quantidade encontrada.';$('note').value='';$('modal').style.display='flex';$('qty').focus()}
+function openModal(code,allowReplace=false){currentCode=code;const previous=records[code];$('productLabel').textContent=(label(code)?label(code)+' • ':'')+(currentFormat!=='manual'?currentFormat+' • ':'')+'Confira os dígitos impressos no produto.';$('confirmedCode').value=code;$('qty').value='';$('qtyHint').textContent=previous?(allowReplace?'Para somar, informe a quantidade adicional; para substituir, informe o novo total.':'Informe somente a quantidade adicional desta conferência.'):'Informe a quantidade encontrada.';$('duplicateNotice').style.display=previous?'block':'none';$('duplicateNotice').textContent=previous?(allowReplace?'Este código já foi inventariado. Total registrado: '+previous.qty+'. Escolha somar uma quantidade adicional ou substituir pelo novo total.':'Este código já foi inventariado. Total registrado: '+previous.qty+'. A nova quantidade será somada a esse total.'):'';$('replaceExisting').style.display=previous?(allowReplace?'inline-block':'none'):'inline-block';$('replaceExisting').textContent=previous?'Substituir total':'Salvar quantidade';$('addExisting').style.display=previous?'inline-block':'none';$('addExisting').textContent='Somar quantidade ao total existente ('+(Number(previous?.qty)||0)+' + nova quantidade)';$('note').value='';$('modal').style.display='flex';setTimeout(()=>$('qty').focus(),120)}
 function closeModal(){$('modal').style.display='none'}
 function save(code,qty,mode,note=''){qty=Math.max(0,Number(qty)||0);let old=records[code]?.qty||0,total=mode==='add'?old+qty:qty;records[code]={qty:total,updated:new Date().toLocaleString('pt-BR'),note};logs.push({time:new Date().toISOString(),session:$('session').value,code,name:label(code),entered:qty,mode,total,note});persist();closeModal();$('scanStatus').textContent='Registrado: '+code+' → '+total}
 function submitModal(mode){
@@ -66,17 +66,18 @@ function submitModal(mode){
   if(currentFormat==='EAN-13'&&(!/^\d{13}$/.test(code)||!validGTIN(code))){alert('EAN-13 inválido. Confira os 13 dígitos impressos.');$('confirmedCode').focus();return}
   if(currentFormat==='EAN-8'&&(!/^\d{8}$/.test(code)||!validGTIN(code))){alert('EAN-8 inválido. Confira os 8 dígitos impressos.');$('confirmedCode').focus();return}
   if(currentFormat==='UPC-A'&&(!/^\d{12}$/.test(code)||!validGTIN(code))){alert('UPC-A inválido. Confira os 12 dígitos impressos.');$('confirmedCode').focus();return}
+  if(currentFormat==='UPC-E'&&!validUPCE(code)){alert('UPC-E inválido. Confira os 8 dígitos impressos.');$('confirmedCode').focus();return}
   if(rawQty===''||!Number.isFinite(Number(rawQty))||Number(rawQty)<0){alert('Informe uma quantidade válida antes de salvar.');$('qty').focus();return}
   save(code,rawQty,mode,$('note').value)
 }
 $('addExisting').onclick=()=>submitModal('add');$('replaceExisting').onclick=()=>submitModal('replace');$('cancel').onclick=closeModal;
 $('manualBtn').onclick=()=>{let c=$('manual').value.trim();if(c){currentFormat='manual';openModal(c);$('manual').value=''}};$('manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('manualBtn').click()});$('filter').oninput=render;
-window.editRecord=encoded=>openModal(decodeURIComponent(encoded));
+window.editRecord=encoded=>{currentFormat='manual';openModal(decodeURIComponent(encoded),true)};
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 function makeBackup(){return JSON.stringify({records,catalog,logs,session:$('session').value},null,2)}
 $('newSession').onclick=()=>{if(confirm('Iniciar nova contagem? Um backup da contagem atual será baixado.')){download('inventario-facil-backup-'+Date.now()+'.json',makeBackup(),'application/json');records={};logs=[];$('session').value='';localStorage.removeItem('almox_session');persist()}};
 $('saveSession').onclick=()=>{localStorage.setItem('almox_session',$('session').value);alert('Nome da contagem salvo.')};$('session').value=localStorage.getItem('almox_session')||'';
-$('exportCsv').onclick=()=>{let rows=[['Sessão','Código','Descrição','Quantidade','Última atualização','Observação'],...Object.keys(records).sort().map(k=>[$('session').value,k,label(k),records[k].qty,records[k].updated,records[k].note||''])];let csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');download('inventario-facil-'+Date.now()+'.csv',csv,'text/csv;charset=utf-8')};
+$('exportCsv').onclick=()=>{const rows=Object.keys(records).sort().map(code=>'<tr><td>'+esc($('session').value)+'</td><td class="code">'+esc(code)+'</td><td>'+esc(label(code))+'</td><td>'+Number(records[code].qty||0)+'</td><td>'+esc(records[code].updated||'')+'</td><td>'+esc(records[code].note||'')+'</td></tr>').join('');const html='\ufeff<html><head><meta charset="utf-8"><style>table{border-collapse:collapse}th,td{border:1px solid #777;padding:6px}.code{mso-number-format:"\\@"}</style></head><body><table><thead><tr><th>Sessão</th><th>Código de barras</th><th>Descrição</th><th>Quantidade inventariada</th><th>Última atualização</th><th>Observação</th></tr></thead><tbody>'+rows+'</tbody></table></body></html>';download('inventario-facil-'+Date.now()+'.xls',html,'application/vnd.ms-excel;charset=utf-8')};
 $('backup').onclick=()=>download('inventario-facil-backup-'+Date.now()+'.json',makeBackup(),'application/json');$('restore').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());records=x.records||{};catalog=x.catalog||{};logs=x.logs||[];$('session').value=x.session||'';localStorage.setItem('almox_session',$('session').value);persist();alert('Backup restaurado.')}catch{alert('Arquivo de backup inválido.')}};
 $('clear').onclick=()=>{if(confirm('Apagar todos os registros e lançamentos desta contagem? Faça backup antes.')){records={};logs=[];persist()}};
@@ -93,6 +94,17 @@ function validGTIN(value){
   return (10-(sum%10))%10===Number(code[code.length-1]);
 }
 function validEAN13(value){return String(value||'').length===13&&validGTIN(value)}
+function validUPCE(value){
+  const code=String(value||'');
+  if(!/^\d{8}$/.test(code)||!['0','1'].includes(code[0]))return false;
+  const [ns,a,b,c,d,e,last,check]=code;
+  let expanded;
+  if('012'.includes(last))expanded=ns+a+b+last+'0000'+c+d+e+check;
+  else if(last==='3')expanded=ns+a+b+c+'00000'+d+e+check;
+  else if(last==='4')expanded=ns+a+b+c+d+'00000'+e+check;
+  else expanded=ns+a+b+c+d+e+'0000'+last+check;
+  return validGTIN(expanded);
+}
 function formatLabel(format){
   if(!window.ZXing?.BarcodeFormat)return '';
   const F=ZXing.BarcodeFormat;
@@ -169,6 +181,7 @@ function acceptScan(code,format){
   if(formatName==='EAN-13'&&(!/^\d{13}$/.test(code)||!validGTIN(code)))return false;
   if(formatName==='EAN-8'&&(!/^\d{8}$/.test(code)||!validGTIN(code)))return false;
   if(formatName==='UPC-A'&&(!/^\d{12}$/.test(code)||!validGTIN(code)))return false;
+  if(formatName==='UPC-E'&&!validUPCE(code))return false;
 
   const now=Date.now();
   if(candidateCode!==code||now-candidateLastSeen>5000){
@@ -377,9 +390,10 @@ window.onNativeBarcode=(code,format)=>{
   const map={EAN_13:'EAN-13',EAN_8:'EAN-8',UPC_A:'UPC-A',UPC_E:'UPC-E',CODE_128:'Code 128',ITF:'ITF',DATA_MATRIX:'Data Matrix',QR_CODE:'QR Code'};
   currentFormat=map[String(format)]||String(format||'');
   if(!code){$('scanStatus').textContent='Scanner retornou código vazio.';return;}
-  if(currentFormat==='EAN-13'&&(!/^\\d{13}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='EAN-13 inválido: '+code;return;}
-  if(currentFormat==='EAN-8'&&(!/^\\d{8}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='EAN-8 inválido: '+code;return;}
-  if(currentFormat==='UPC-A'&&(!/^\\d{12}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='UPC-A inválido: '+code;return;}
+  if(currentFormat==='EAN-13'&&(!/^\d{13}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='EAN-13 inválido: '+code;return;}
+  if(currentFormat==='EAN-8'&&(!/^\d{8}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='EAN-8 inválido: '+code;return;}
+  if(currentFormat==='UPC-A'&&(!/^\d{12}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='UPC-A inválido: '+code;return;}
+  if(currentFormat==='UPC-E'&&!validUPCE(code)){$('scanStatus').textContent='UPC-E inválido: '+code;return;}
   lastScanned=code;lastScanAt=Date.now();beep();openModal(code);
   $('scanStatus').textContent=currentFormat+' confirmado: '+code;
 };
