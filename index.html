@@ -208,7 +208,7 @@ function beginContinuousScan(){
   scanAttempts=0;lastReaderError='';
   $('scanStatus').textContent='Leitor ativo: analisando continuamente as barras. Mantenha o código inteiro visível.';
   try{
-    zxingReader.decodeFromVideoElementContinuously($('video'),(result,error)=>{
+    const scanTask=zxingReader.decodeFromVideoElementContinuously($('video'),(result,error)=>{
       if(!scanning||$('modal').style.display==='flex')return;
       scanAttempts++;
       if(result){
@@ -226,6 +226,12 @@ function beginContinuousScan(){
           const width=$('video').videoWidth,height=$('video').videoHeight;
           $('scanStatus').textContent='Analisando barras… '+scanAttempts+' tentativas • '+(width&&height?width+' × '+height+' px':'imagem da câmera');
         }
+      }
+    });
+    Promise.resolve(scanTask).catch(error=>{
+      if(scanning){
+        lastReaderError=error?.name||'Erro de leitura';
+        $('scanStatus').textContent='A leitura contínua foi interrompida: '+(error?.message||lastReaderError)+'. Tente reiniciar a câmera.';
       }
     });
   }catch(error){
