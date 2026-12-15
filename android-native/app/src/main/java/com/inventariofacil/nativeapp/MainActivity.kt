@@ -1,19 +1,27 @@
 package com.inventariofacil.nativeapp
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import android.widget.Toast
 class MainActivity : AppCompatActivity() {
  private lateinit var web: WebView
+ private var pendingFileChooserCallback: ValueCallback<Array<Uri>?>? = null
  private var pendingDownloadName: String? = null
  private var pendingDownloadBytes: ByteArray? = null
+ private val fileChooserLauncher=registerForActivityResult(ActivityResultContracts.StartActivityForResult()){ result ->
+  val callback=pendingFileChooserCallback
+  pendingFileChooserCallback=null
+  callback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode,result.data))
+ }
  private val scanLauncher=registerForActivityResult(ActivityResultContracts.StartActivityForResult()){ result ->
   if(result.resultCode==Activity.RESULT_OK){ val code=result.data?.getStringExtra("barcode")
    if(code!=null){
@@ -46,7 +54,17 @@ class MainActivity : AppCompatActivity() {
   }
  }
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);web=WebView(this);setContentView(web)
-  web.settings.javaScriptEnabled=true;web.settings.domStorageEnabled=true;web.webViewClient=WebViewClient();web.webChromeClient=WebChromeClient()
+  web.settings.javaScriptEnabled=true;web.settings.domStorageEnabled=true;web.webViewClient=WebViewClient();web.webChromeClient=object:WebChromeClient(){
+   override fun onShowFileChooser(view:WebView?,filePathCallback:ValueCallback<Array<Uri>?>,fileChooserParams:FileChooserParams?):Boolean{
+    pendingFileChooserCallback?.onReceiveValue(null)
+    pendingFileChooserCallback=filePathCallback
+    return try{
+     val intent=fileChooserParams?.createIntent()?:Intent(Intent.ACTION_GET_CONTENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="*/*"}
+     fileChooserLauncher.launch(intent)
+     true
+    }catch(e:Exception){pendingFileChooserCallback=null;filePathCallback.onReceiveValue(null);false}
+   }
+  }
   web.addJavascriptInterface(Bridge(),"AndroidInventory");web.loadUrl("https://douglassfaria63-ctrl.github.io/inventario-facil/")
  }
  inner class Bridge {
@@ -72,3 +90,4 @@ class MainActivity : AppCompatActivity() {
  }
  override fun onBackPressed(){if(::web.isInitialized&&web.canGoBack())web.goBack() else super.onBackPressed()}
 }
+
