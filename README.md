@@ -3,7 +3,10 @@
 Aplicação web instalável (PWA) para apoiar inventários físicos de supermercado e varejo.
 
 ## Recursos
-- Leitura pela câmera restrita a EAN-13 (inclusive produtos cujos códigos começam com 789 ou 790)
+- Leitura pela câmera com dois decodificadores EAN-13 (nativo do navegador e ZXing auxiliar)
+- Exige duas leituras válidas iguais antes de abrir a contagem e rejeita leituras conflitantes
+- Campo de quantidade começa vazio; o usuário precisa informar a contagem antes de salvar
+- Ao reler um produto já contado, mostra a quantidade anterior como referência e permite somar ou substituir
 - Validação do dígito verificador e exigência de três leituras idênticas antes de aceitar um código
 - Conferência e correção manual do código lido antes de salvar a quantidade
 - Leituras de 12 dígitos e outros formatos são rejeitadas pela câmera; podem ser informadas manualmente
