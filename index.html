@@ -73,7 +73,9 @@ function submitModal(mode){
 $('addExisting').onclick=()=>submitModal('add');$('replaceExisting').onclick=()=>submitModal('replace');$('cancel').onclick=closeModal;
 $('manualBtn').onclick=()=>{let c=$('manual').value.trim();if(c){currentFormat='manual';openModal(c);$('manual').value=''}};$('manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('manualBtn').click()});$('filter').oninput=render;
 window.editRecord=encoded=>{currentFormat='manual';openModal(decodeURIComponent(encoded),true)};
-function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function downloadInBrowser(name,blob){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function download(name,data,type){const blob=new Blob([data],{type});if(window.AndroidInventory&&typeof AndroidInventory.saveDownload==='function'){const reader=new FileReader();reader.onload=()=>{try{const base64=String(reader.result).split(',')[1]||'';$('scanStatus').textContent='Escolha onde salvar o arquivo.';AndroidInventory.saveDownload(name,type,base64)}catch{downloadInBrowser(name,blob)}};reader.onerror=()=>downloadInBrowser(name,blob);reader.readAsDataURL(blob);return}downloadInBrowser(name,blob)}
+window.onNativeDownloadSaved=saved=>{$('scanStatus').textContent=saved?'Arquivo de exportação salvo com sucesso.':'Não foi possível salvar a exportação.'};
 function makeBackup(){return JSON.stringify({records,catalog,logs,session:$('session').value},null,2)}
 $('newSession').onclick=()=>{if(confirm('Iniciar nova contagem? Um backup da contagem atual será baixado.')){download('inventario-facil-backup-'+Date.now()+'.json',makeBackup(),'application/json');records={};logs=[];$('session').value='';localStorage.removeItem('almox_session');persist()}};
 $('saveSession').onclick=()=>{localStorage.setItem('almox_session',$('session').value);alert('Nome da contagem salvo.')};$('session').value=localStorage.getItem('almox_session')||'';
