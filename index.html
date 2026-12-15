@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17324d"><link rel="manifest" href="./manifest.webmanifest">
-<title>Inventário Fácil | Controle de Estoque</title>
+<title>Inventário | Controle de Estoque</title>
 <style>
 :root{--navy:#17324d;--pale:#e3f2f5;--bg:#f3f6f9;--text:#172635;--muted:#637487;--line:#dce4ec;--red:#b42318}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:#fff;padding:18px;border-radius:0 0 22px 22px}header small{opacity:.8}header h1{margin:4px 0;font-size:24px}
-main{max-width:850px;margin:auto;padding:14px;display:grid;gap:12px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 8px #102b1b08}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#eef5f8;padding:12px;border-radius:12px;text-align:center}.stat b{font-size:22px;display:block}.stat span{font-size:12px;color:var(--muted)}
+main{max-width:850px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 8px #102b1b08}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{min-width:0;background:#eef5f8;padding:12px;border-radius:12px;text-align:center}.stat b{font-size:22px;display:block}.stat span{font-size:12px;color:var(--muted)}
 button,input,select{font:inherit;border-radius:11px;border:1px solid var(--line);padding:12px;background:#fff;color:var(--text)}button{cursor:pointer;font-weight:650}button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}button.soft{background:var(--pale);color:var(--navy)}button.danger{color:var(--red)}button:disabled{opacity:.45}
 label{display:block;font-size:13px;color:var(--muted);margin:8px 0 5px}input{width:100%}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
 .cameraStage{display:none;position:relative;width:100%;overflow:hidden;border-radius:14px;background:#111;margin-top:10px}
@@ -24,15 +24,23 @@ label{display:block;font-size:13px;color:var(--muted);margin:8px 0 5px}input{wid
 .item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item code{display:block;color:var(--muted);word-break:break-all}.qty{font-size:20px;font-weight:750;white-space:nowrap}
 #modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:9}#sheet{background:#fff;border-radius:20px;padding:20px 20px calc(20px + env(safe-area-inset-bottom));width:min(100%,520px);max-height:90dvh;overflow-y:auto;box-shadow:0 15px 50px #0003}#sheet h2{margin-bottom:4px}.qtyinput{font-size:28px;text-align:center;font-weight:bold}.duplicateNotice{display:none;background:#fff3cd;color:#664d03;border:1px solid #ffecb5;padding:12px;border-radius:12px;margin:12px 0;font-weight:650}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30px}
-@media(min-width:650px){main{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+@media(min-width:650px){main{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}}
+@media(max-width:380px){
+ header{padding:14px 16px;border-radius:0 0 18px 18px}header small{font-size:10px;letter-spacing:.04em}header h1{font-size:22px;margin:3px 0}
+ main{padding:10px;gap:10px}.card{padding:13px;border-radius:14px}.stats{gap:6px}.stat{padding:10px 4px}.stat b{font-size:20px}.stat span{font-size:10px;line-height:1.2}
+ button,input,select{font-size:14px;padding:10px 9px}.row{gap:6px}#start{flex:2 1 58%}#stop{flex:1 1 30%}#newSession,#saveSession{flex:1 1 calc(50% - 4px)}#manual{flex:2 1 60%}#manualBtn{flex:1 1 30%}
+ #exportCsv,#backup,#restore{flex:1 1 calc(50% - 4px)}#flashToggle{flex:1 1 38%}.zoomControl{flex:1 1 52%;min-width:0}.zoomControl input{min-width:35px}
+ #catalogFile{font-size:12px;padding:8px}.item{gap:6px;padding:10px 0}.item>div:first-child{min-width:0}.item code{font-size:12px}.item button{flex:0 0 auto;padding:8px}.qty{font-size:18px}
+ #modal{padding:8px}#sheet{padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-height:88dvh}.qtyinput{font-size:26px}
+}
 </style></head>
 <body>
-<header><small>CONTROLE DE ESTOQUE • INVENTÁRIO FÍSICO</small><h1>Inventário Fácil</h1><div>Contagem prática, organizada e confiável para sua loja.</div></header>
+<header><small>INVENTÁRIO FÍSICO</small><h1>Inventário</h1></header>
 <main>
 <section class="card wide"><div class="stats"><div class="stat"><b id="productsN">0</b><span>Códigos contados</span></div><div class="stat"><b id="unitsN">0</b><span>Unidades registradas</span></div><div class="stat"><b id="readsN">0</b><span>Lançamentos</span></div></div></section>
 <section class="card"><h2>Identificação da contagem</h2><label>Nome da contagem</label><input id="session" placeholder="Ex.: Inventário geral — dezembro"><div class="row" style="margin-top:10px"><button class="soft" id="newSession">Nova contagem</button><button id="saveSession">Salvar nome</button></div><p class="muted">Os dados ficam guardados neste navegador/dispositivo. Exporte backups frequentemente.</p></section>
 <section class="card"><h2>Identificar produto</h2>
-<div class="row"><button class="primary" id="start">📷 Ler código de barras</button><button id="stop" disabled>Parar</button></div>
+<div class="row"><button class="primary" id="start">📷 Ler código</button><button id="stop" disabled>Parar</button></div>
 <label for="cameraSelect">Câmera do celular</label>
 <select id="cameraSelect" class="cameraSelect" disabled><option>Toque em “Ler código de barras” para listar as câmeras</option></select>
 <p class="muted">Escolha a câmera traseira principal. Alguns celulares oferecem várias lentes traseiras; você poderá alternar entre elas aqui.</p>
@@ -47,7 +55,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30p
 <section class="card wide"><div class="row"><h2 style="flex:2;margin:0">Contagem registrada</h2><input id="filter" placeholder="Filtrar código/descrição" style="max-width:260px"></div><div id="items"></div><div class="row" style="margin-top:12px"><button class="primary" id="exportCsv">Exportar Excel (.xls)</button><button id="backup">Backup JSON</button><button id="restore">Restaurar backup</button><input type="file" id="restoreFile" accept=".json" hidden></div><div class="row" style="margin-top:8px"><button class="danger" id="clear">Apagar registros desta contagem</button></div></section>
 <section class="card wide"><h2>Conferência e segurança dos dados</h2><p class="muted">Faça backup frequente e teste com códigos reais antes do inventário oficial. Não use simultaneamente em vários celulares: os dados não sincronizam entre dispositivos.</p></section>
 </main>
-<footer>Inventário Fácil • ferramenta de apoio à contagem • dados armazenados neste navegador</footer>
+<footer>Inventário • dados armazenados neste dispositivo</footer>
 <div id="modal"><div id="sheet"><h2>Quantidade encontrada</h2><div id="productLabel" class="muted"></div><div id="duplicateNotice" class="duplicateNotice" role="status"></div><label>Código do produto — confira com o rótulo</label><input id="confirmedCode" type="text" inputmode="numeric" autocomplete="off" maxlength="20"><label>Quantidade física</label><div id="qtyHint" class="muted"></div><input id="qty" class="qtyinput" type="number" min="0" step="any" placeholder="Digite a quantidade"><label>Observação (opcional)</label><input id="note" placeholder="Ex.: caixa aberta"><div class="row" style="margin-top:14px"><button id="cancel">Cancelar</button><button class="primary" id="replaceExisting">Salvar como total</button><button class="primary" id="addExisting">Somar quantidade</button></div><p class="muted" id="modalHelp">Informe a quantidade encontrada. A quantidade é obrigatória antes de salvar.</p></div></div>
 <script>
 const $=id=>document.getElementById(id);
