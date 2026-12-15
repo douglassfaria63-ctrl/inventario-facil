@@ -58,7 +58,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function label(code){return catalog[code]?.name||''}
 function render(){let keys=Object.keys(records),units=keys.reduce((s,k)=>s+Number(records[k].qty||0),0);$('productsN').textContent=keys.length;$('unitsN').textContent=units;$('readsN').textContent=logs.length;let f=$('filter').value.toLowerCase();$('items').innerHTML=keys.filter(k=>(k+' '+label(k)).toLowerCase().includes(f)).sort().map(k=>'<div class="item"><div><strong>'+esc(label(k)||'Produto sem descrição')+'</strong><code>'+esc(k)+'</code><small class="muted">'+esc(records[k].updated||'')+'</small></div><div class="qty">'+records[k].qty+'</div><button onclick="editRecord(\''+encodeURIComponent(k)+'\')">Editar</button></div>').join('')||'<p class="muted">Nenhum item contado ainda.</p>'}
 function openModal(code){currentCode=code;$('productLabel').textContent=(label(code)?label(code)+' • ':'')+(currentFormat!=='manual'?currentFormat+' • ':'')+'Confira os dígitos impressos no produto.';$('confirmedCode').value=code;$('qty').value='';$('qtyHint').textContent=records[code]?'Já existe uma contagem de '+records[code].qty+'. Digite a quantidade desta conferência.':'Produto ainda não contado. Digite a quantidade encontrada.';$('note').value='';$('modal').style.display='flex';$('qty').focus()}
-function closeModal(){$('modal').style.display='none'}
+function closeModal(){$('modal').style.display='none';if(scanning&&zxingReader)beginContinuousScan()}
 function save(code,qty,mode,note=''){qty=Math.max(0,Number(qty)||0);let old=records[code]?.qty||0,total=mode==='add'?old+qty:qty;records[code]={qty:total,updated:new Date().toLocaleString('pt-BR'),note};logs.push({time:new Date().toISOString(),session:$('session').value,code,name:label(code),entered:qty,mode,total,note});persist();closeModal();$('scanStatus').textContent='Registrado: '+code+' → '+total}
 function submitModal(mode){
   const code=$('confirmedCode').value.trim(),rawQty=$('qty').value.trim();
@@ -184,14 +184,14 @@ function acceptScan(code,format){
   if(code===lastScanned&&now-lastScanAt<1500)return false;
   lastScanned=code;lastScanAt=now;currentFormat=formatName;
   clearCandidate();
+  if(zxingReader)try{zxingReader.stopContinuousDecode();}catch{}
   beep();openModal(code);
   $('scanStatus').textContent=formatName+' confirmado: '+code;
   return true;
 }
 async function stopActiveCamera(){
-  clearTimeout(scanLoopTimer);
-  scanning= false;
   if(zxingReader){
+    try{zxingReader.stopContinuousDecode();}catch{}
     try{zxingReader.reset();}catch{}
   }
   zxingReader=null;scanBusy=false;torchOn=false;
@@ -202,6 +202,35 @@ async function stopActiveCamera(){
   cameraTrack=null;
   try{$('video').pause();}catch{}
   $('video').srcObject=null;
+}
+function beginContinuousScan(){
+  if(!scanning||!zxingReader||$('modal').style.display==='flex')return;
+  scanAttempts=0;lastReaderError='';
+  $('scanStatus').textContent='Leitor ativo: analisando continuamente as barras. Mantenha o código inteiro visível.';
+  try{
+    zxingReader.decodeFromVideoElementContinuously($('video'),(result,error)=>{
+      if(!scanning||$('modal').style.display==='flex')return;
+      scanAttempts++;
+      if(result){
+        acceptScan(result.getText(),result.getBarcodeFormat());
+        return;
+      }
+      if(error){
+        const name=error.name||error.constructor?.name||'Erro';
+        if(/Checksum|Format/i.test(name)){
+          $('scanStatus').textContent='Barras detectadas, mas a leitura não fechou corretamente. Ajuste o foco, alinhe o código e tente novamente.';
+        }else if(!/NotFound/i.test(name)){
+          lastReaderError=name;
+          $('scanStatus').textContent='Leitor ativo; erro técnico: '+name+'. Tente outra câmera da lista.';
+        }else if(scanAttempts%12===0){
+          const width=$('video').videoWidth,height=$('video').videoHeight;
+          $('scanStatus').textContent='Analisando barras… '+scanAttempts+' tentativas • '+(width&&height?width+' × '+height+' px':'imagem da câmera');
+        }
+      }
+    });
+  }catch(error){
+    $('scanStatus').textContent='Não consegui iniciar a leitura contínua: '+(error.message||error);
+  }
 }
 async function configureCameraControls(){
   if(!cameraTrack)return;
@@ -245,7 +274,6 @@ async function launchCamera(selection){
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:preferred,audio:false});
   }catch(firstError){
-    // Fall back to native camera defaults if the phone rejects the requested resolution.
     stream=await navigator.mediaDevices.getUserMedia({video:deviceConstraint,audio:false});
   }
   cameraTrack=stream.getVideoTracks()[0];
@@ -258,12 +286,9 @@ async function launchCamera(selection){
   const hints=new Map();
   hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A]);
   hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-  zxingReader=new ZXing.BrowserMultiFormatReader(hints);
-  scanAttempts=0;lastReaderError='';
+  zxingReader=new ZXing.BrowserMultiFormatReader(hints,250);
   await configureCameraControls();
-  $('scanStatus').textContent='Leitor de barras ativo. Aponte para as barras e mantenha o celular firme.';
-  scanning=true;
-  scanLoop();
+  beginContinuousScan();
 }
 async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia||!navigator.mediaDevices?.enumerateDevices){
@@ -274,50 +299,19 @@ async function startCamera(){
   $('cameraStage').style.display='block';$('video').style.display='block';
   scanning=true;lastScanned='';clearCandidate();
   try{
-    $('scanStatus').textContent='Carregando o leitor de códigos…';
+    $('scanStatus').textContent='Carregando o leitor de barras…';
     const loaded=await loadZXingBrowser();
     if(!loaded)throw new Error('A biblioteca de leitura não carregou. Confira a internet e tente novamente.');
     await discoverCameras();
     await launchCamera($('cameraSelect').value);
     $('cameraSelect').disabled=false;
   }catch(error){
-    await stopActiveCamera();
     scanning=false;
+    await stopActiveCamera();
     $('start').disabled=false;$('stop').disabled=true;
     $('cameraStage').style.display='none';$('video').style.display='none';
     $('scanStatus').textContent='Falha ao iniciar o leitor: '+(error.message||error);
     alert('Não foi possível iniciar o leitor. '+(error.message||error));
-  }
-}
-async function scanLoop(){
-  if(!scanning||!zxingReader||scanBusy)return;
-  if($('modal').style.display==='flex'){
-    scanLoopTimer=setTimeout(scanLoop,180);
-    return;
-  }
-  scanBusy=true;
-  try{
-    const result=await zxingReader.decodeFromVideoElement($('video'));
-    if(result){
-      const format=result.getBarcodeFormat();
-      const value=result.getText();
-      acceptScan(value,format);
-    }
-  }catch(error){
-    const name=error?.name||error?.constructor?.name||'Erro de leitura';
-    if(!/NotFound|Checksum|Format/i.test(name)){
-      lastReaderError=name;
-      $('scanStatus').textContent='Leitor ativo, mas ocorreu uma falha: '+name+'. Tente outra câmera.';
-    }else{
-      scanAttempts++;
-      if(scanAttempts%15===0){
-        const width=$('video').videoWidth,height=$('video').videoHeight;
-        $('scanStatus').textContent='Analisando as barras… '+scanAttempts+' tentativas • '+(width&&height?width+' × '+height+' px':'imagem da câmera');
-      }
-    }
-  }finally{
-    scanBusy=false;
-    if(scanning)scanLoopTimer=setTimeout(scanLoop,140);
   }
 }
 async function stopCamera(){
