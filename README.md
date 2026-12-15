@@ -13,6 +13,8 @@ Aplicação web instalável (PWA) para apoiar inventários físicos de supermerc
 
 ## Inventário
 - Campo de quantidade começa vazio; é obrigatório informar a quantidade antes de salvar.
+- O CSV de produtos aceita código, descrição e unidade padrão (`codigo;descricao;unidade`); a mesma consulta vale para código digitado e leitura pela câmera.
+- Quantidades são armazenadas com unidade. Produtos existentes mantêm a unidade ao somar, e o app bloqueia soma entre unidades diferentes.
 - Ao reler um produto já contado, identifica a duplicidade e prioriza somar a nova quantidade ao total anterior. A substituição fica disponível ao editar o registro.
 - Permite editar registros e informar códigos manualmente.
 - Cadastro opcional de produtos por CSV (código;descrição).
