@@ -84,7 +84,7 @@ function parseCSV(text){let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filt
 $('importCatalog').onclick=async()=>{let f=$('catalogFile').files[0];if(!f)return alert('Selecione um CSV.');let rows=parseCSV(await f.text()),start=/code|código|barcode/i.test(rows[0]?.[0]||'')?1:0;for(let i=start;i<rows.length;i++){let code=(rows[i][0]||'').trim(),name=(rows[i][1]||'').trim();if(code)catalog[code]={name}}localStorage.setItem('almox_catalog',JSON.stringify(catalog));$('catalogMsg').textContent='Cadastro importado: '+Object.keys(catalog).length+' códigos.';render()};
 function validGTIN(value){
   const code=String(value||'');
-  if(!/^\\d+$/.test(code)||![8,12,13].includes(code.length))return false;
+  if(!/^\d+$/.test(code)||![8,12,13].includes(code.length))return false;
   let sum=0;
   for(let i=code.length-2;i>=0;i--){
     const distance=code.length-2-i;
@@ -163,12 +163,12 @@ function clearCandidate(){
   candidateCode='';candidateCount=0;candidateAt=0;candidateLastSeen=0;
 }
 function acceptScan(code,format){
-  code=String(code||'').trim().replace(/\\s+/g,'');
+  code=String(code||'').trim().replace(/\s+/g,'');
   const formatName=formatLabel(format);
   if(!formatName)return false;
-  if(formatName==='EAN-13'&&(!/^\\d{13}$/.test(code)||!validGTIN(code)))return false;
-  if(formatName==='EAN-8'&&(!/^\\d{8}$/.test(code)||!validGTIN(code)))return false;
-  if(formatName==='UPC-A'&&(!/^\\d{12}$/.test(code)||!validGTIN(code)))return false;
+  if(formatName==='EAN-13'&&(!/^\d{13}$/.test(code)||!validGTIN(code)))return false;
+  if(formatName==='EAN-8'&&(!/^\d{8}$/.test(code)||!validGTIN(code)))return false;
+  if(formatName==='UPC-A'&&(!/^\d{12}$/.test(code)||!validGTIN(code)))return false;
 
   const now=Date.now();
   if(candidateCode!==code||now-candidateLastSeen>5000){
