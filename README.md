@@ -8,15 +8,15 @@ Aplicação web instalável (PWA) para apoiar inventários físicos de supermerc
 - Prioriza a câmera traseira principal por meio de `facingMode: environment` e permite selecionar outras câmeras que o navegador disponibilizar.
 - Solicita 1920 × 1080 e 30 FPS quando disponíveis, com retorno automático às configurações nativas se o aparelho não aceitar a resolução.
 - Solicita foco contínuo e oferece zoom e lanterna quando suportados.
-- Aceita EAN-13, EAN-8 e UPC-A, validando o dígito verificador.
+- Aceita EAN-13, EAN-8, UPC-A e UPC-E, validando o dígito verificador.
 - Usa a opção TRY_HARDER e exige duas leituras válidas iguais antes de abrir o formulário.
 
 ## Inventário
 - Campo de quantidade começa vazio; é obrigatório informar a quantidade antes de salvar.
-- Ao reler um produto já contado, mostra a quantidade anterior como referência e permite somar ou substituir.
+- Ao reler um produto já contado, identifica a duplicidade e prioriza somar a nova quantidade ao total anterior. A substituição fica disponível ao editar o registro.
 - Permite editar registros e informar códigos manualmente.
 - Cadastro opcional de produtos por CSV (código;descrição).
-- Exportação CSV compatível com Excel.
+- Exportação Excel (.xls compatível) com código de barras preservado como texto e quantidade inventariada em coluna numérica. No APK Android, o sistema pergunta onde salvar; no navegador, o download segue o comportamento da plataforma.
 - Backup e restauração em JSON.
 
 ## Publicação
