@@ -366,5 +366,22 @@ $('zoomRange').oninput=()=>{
   },120);
 };
 function beep(){try{let a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.05;o.start();o.stop(a.currentTime+.08)}catch{}}
-$('start').onclick=startCamera;$('stop').onclick=stopCamera;render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+$('start').onclick=()=>{
+  if(window.AndroidInventory&&typeof AndroidInventory.scanBarcode==='function'){
+    try{AndroidInventory.scanBarcode();$('scanStatus').textContent='Scanner Android nativo iniciado.';}
+    catch(e){$('scanStatus').textContent='Falha no scanner nativo; usando câmera web.';startCamera();}
+  }else startCamera();
+};
+window.onNativeBarcode=(code,format)=>{
+  code=String(code||'').trim();
+  const map={EAN_13:'EAN-13',EAN_8:'EAN-8',UPC_A:'UPC-A',UPC_E:'UPC-E',CODE_128:'Code 128',ITF:'ITF',DATA_MATRIX:'Data Matrix',QR_CODE:'QR Code'};
+  currentFormat=map[String(format)]||String(format||'');
+  if(!code){$('scanStatus').textContent='Scanner retornou código vazio.';return;}
+  if(currentFormat==='EAN-13'&&(!/^\\d{13}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='EAN-13 inválido: '+code;return;}
+  if(currentFormat==='EAN-8'&&(!/^\\d{8}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='EAN-8 inválido: '+code;return;}
+  if(currentFormat==='UPC-A'&&(!/^\\d{12}$/.test(code)||!validGTIN(code))){$('scanStatus').textContent='UPC-A inválido: '+code;return;}
+  lastScanned=code;lastScanAt=Date.now();beep();openModal(code);
+  $('scanStatus').textContent=currentFormat+' confirmado: '+code;
+};
+$('stop').onclick=stopCamera;render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
