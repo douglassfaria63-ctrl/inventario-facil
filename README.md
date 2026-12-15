@@ -1,9 +1,13 @@
 # Inventário Fácil — Controle de Estoque
 
-Aplicação web instalável (PWA) para apoiar inventários físicos de loja.
+Aplicação web instalável (PWA) para apoiar inventários físicos de supermercado e varejo.
 
 ## Recursos
-- Leitura de códigos de barras pela câmera (HTTPS necessário) e digitação manual
+- Leitura pela câmera com prioridade para códigos EAN-13 (inclusive produtos cujos códigos começam com 789 ou 790)
+- Solicitação preferencial de câmera traseira e resolução de até 1920 × 1080, quando o aparelho permite
+- Uso de foco contínuo, zoom e lanterna quando disponíveis no navegador e na câmera
+- Validação do dígito verificador do EAN-13 para rejeitar leituras incompletas
+- Leitura alternativa por ZXing com tentativa reforçada, além de digitação manual
 - Lançamento de quantidade, soma ou substituição em releituras
 - Edição de quantidades já registradas
 - Cadastro opcional de produtos por CSV (código;descrição)
@@ -12,7 +16,10 @@ Aplicação web instalável (PWA) para apoiar inventários físicos de loja.
 - Armazenamento local no navegador e funcionamento offline após o primeiro carregamento
 
 ## Publicação
-O aplicativo pode ser hospedado gratuitamente pelo GitHub Pages. No repositório, acesse **Settings → Pages**, selecione **Deploy from a branch**, escolha **main** e a pasta **/(root)** e salve.
+O aplicativo é hospedado pelo GitHub Pages. Para publicar uma atualização, basta enviar os arquivos atualizados para a branch `main`.
+
+## Dicas para leitura
+Limpe a lente do celular, use boa iluminação, mantenha o código inteiro na faixa guia e aproxime ou afaste lentamente até a câmera focar. Evite reflexos e movimento durante a leitura. Os controles de zoom e lanterna só aparecem como disponíveis quando o aparelho/navegador oferece suporte.
 
 ## Atenção
-Os dados ficam no navegador/dispositivo em que foram lançados. Não existe sincronização automática entre celulares. Faça backups frequentes e valide o funcionamento com os códigos reais antes do inventário oficial. O leitor alternativo ZXing é carregado por CDN quando o navegador não oferece BarcodeDetector; nesse primeiro uso, é necessária conexão com a internet.
+Os recursos de foco, zoom e lanterna dependem do aparelho e do navegador; a aplicação solicita as melhores configurações possíveis, mas não consegue substituir o foco óptico de uma câmera. Os dados ficam no navegador/dispositivo em que foram lançados. Não existe sincronização automática entre celulares. Faça backups frequentes e valide o funcionamento com os códigos reais antes do inventário oficial. O leitor alternativo ZXing é carregado por CDN quando o navegador não oferece BarcodeDetector; nesse primeiro uso, é necessária conexão com a internet.
