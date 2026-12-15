@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30p
 <script>
 const $=id=>document.getElementById(id);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-let records=read('almox_records',{}),catalog=read('almox_catalog',{}),logs=read('almox_logs',[]),currentCode='',currentFormat='manual',scanning=false,zxingReader=null,scannerControls=null,cameraDevices=[],lastScanned='',lastScanAt=0,torchOn=false,zoomTimer=null,candidateCode='',candidateCount=0,candidateAt=0,candidateLastSeen=0,cameraLoadPromise=null;
+let records=read('almox_records',{}),catalog=read('almox_catalog',{}),logs=read('almox_logs',[]),currentCode='',currentFormat='manual',scanning=false,zxingReader=null,cameraDevices=[],stream=null,cameraTrack=null,scanLoopTimer=null,scanBusy=false,lastScanned='',lastScanAt=0,torchOn=false,zoomTimer=null,candidateCode='',candidateCount=0,candidateAt=0,candidateLastSeen=0,cameraLoadPromise=null,scanAttempts=0,lastReaderError='';
 function persist(){localStorage.setItem('almox_records',JSON.stringify(records));localStorage.setItem('almox_catalog',JSON.stringify(catalog));localStorage.setItem('almox_logs',JSON.stringify(logs));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function label(code){return catalog[code]?.name||''}
@@ -84,7 +84,7 @@ function parseCSV(text){let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filt
 $('importCatalog').onclick=async()=>{let f=$('catalogFile').files[0];if(!f)return alert('Selecione um CSV.');let rows=parseCSV(await f.text()),start=/code|código|barcode/i.test(rows[0]?.[0]||'')?1:0;for(let i=start;i<rows.length;i++){let code=(rows[i][0]||'').trim(),name=(rows[i][1]||'').trim();if(code)catalog[code]={name}}localStorage.setItem('almox_catalog',JSON.stringify(catalog));$('catalogMsg').textContent='Cadastro importado: '+Object.keys(catalog).length+' códigos.';render()};
 function validGTIN(value){
   const code=String(value||'');
-  if(!/^\d+$/.test(code)||![8,12,13].includes(code.length))return false;
+  if(!/^\\d+$/.test(code)||![8,12,13].includes(code.length))return false;
   let sum=0;
   for(let i=code.length-2;i>=0;i--){
     const distance=code.length-2-i;
@@ -94,8 +94,8 @@ function validGTIN(value){
 }
 function validEAN13(value){return String(value||'').length===13&&validGTIN(value)}
 function formatLabel(format){
-  if(!window.ZXingBrowser)return '';
-  const F=ZXingBrowser.BarcodeFormat;
+  if(!window.ZXing?.BarcodeFormat)return '';
+  const F=ZXing.BarcodeFormat;
   if(format===F.EAN_13)return 'EAN-13';
   if(format===F.EAN_8)return 'EAN-8';
   if(format===F.UPC_A)return 'UPC-A';
@@ -104,29 +104,28 @@ function formatLabel(format){
 function cameraScore(device){
   const name=String(device.label||'').toLowerCase();
   let score=0;
-  if(/back|rear|traseir|environment|world/.test(name))score+=30;
-  if(/main|principal|camera 0|camera2 0/.test(name))score+=8;
+  if(/back|rear|traseir|environment|world|facing back/.test(name))score+=30;
+  if(/main|principal|wide|camera 0|camera2 0/.test(name))score+=8;
   if(/front|frontal|selfie|user/.test(name))score-=50;
   if(/ultra.?wide|ultrawide|macro|telephoto|depth/.test(name))score-=15;
   return score;
 }
 function cameraDisplayName(device,index){
-  const raw=(device.label||'').trim();
-  return raw?raw:'Câmera '+(index+1)+' (nome não informado pelo navegador)';
+  return device.label?.trim()||'Câmera adicional '+(index+1);
 }
 async function loadZXingBrowser(){
-  if(window.ZXingBrowser?.BrowserMultiFormatReader)return true;
+  if(window.ZXing?.BrowserMultiFormatReader)return true;
   if(cameraLoadPromise)return cameraLoadPromise;
   cameraLoadPromise=(async()=>{
     const urls=[
-      'https://unpkg.com/@zxing/browser@0.2.1',
-      'https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js'
+      'https://unpkg.com/@zxing/library@0.21.3',
+      'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'
     ];
     for(const url of urls){
       const loaded=await new Promise(resolve=>{
         const script=document.createElement('script');
         script.src=url;script.async=true;
-        script.onload=()=>resolve(!!window.ZXingBrowser?.BrowserMultiFormatReader);
+        script.onload=()=>resolve(!!window.ZXing?.BrowserMultiFormatReader);
         script.onerror=()=>resolve(false);
         document.head.appendChild(script);
       });
@@ -137,7 +136,6 @@ async function loadZXingBrowser(){
   return cameraLoadPromise;
 }
 async function discoverCameras(){
-  // A permission request reveals camera labels; its temporary stream is closed immediately.
   let permissionStream=null;
   try{
     permissionStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
@@ -148,29 +146,30 @@ async function discoverCameras(){
   cameraDevices=devices.filter(device=>device.kind==='videoinput').sort((a,b)=>cameraScore(b)-cameraScore(a));
   const select=$('cameraSelect');
   select.innerHTML='';
+  const preferred=document.createElement('option');
+  preferred.value='__environment__';
+  preferred.textContent='Câmera traseira principal (recomendada)';
+  select.appendChild(preferred);
   cameraDevices.forEach((device,index)=>{
     const option=document.createElement('option');
     option.value=device.deviceId;
     option.textContent=cameraDisplayName(device,index);
     select.appendChild(option);
   });
-  if(!cameraDevices.length)throw new Error('O navegador não encontrou câmeras disponíveis.');
-  select.value=cameraDevices[0].deviceId;
-  select.disabled=cameraDevices.length<2;
-  if(cameraDevices.length===1&&select.options[0]){
-    select.options[0].textContent=cameraDisplayName(cameraDevices[0],0)+' (única disponível)';
-  }
+  select.value='__environment__';
+  select.disabled=cameraDevices.length===0;
 }
 function clearCandidate(){
   candidateCode='';candidateCount=0;candidateAt=0;candidateLastSeen=0;
 }
 function acceptScan(code,format){
-  code=String(code||'').trim().replace(/\s+/g,'');
+  code=String(code||'').trim().replace(/\\s+/g,'');
   const formatName=formatLabel(format);
   if(!formatName)return false;
-  if(formatName==='EAN-13'&&(!/^\d{13}$/.test(code)||!validGTIN(code)))return false;
-  if(formatName==='EAN-8'&&(!/^\d{8}$/.test(code)||!validGTIN(code)))return false;
-  if(formatName==='UPC-A'&&(!/^\d{12}$/.test(code)||!validGTIN(code)))return false;
+  if(formatName==='EAN-13'&&(!/^\\d{13}$/.test(code)||!validGTIN(code)))return false;
+  if(formatName==='EAN-8'&&(!/^\\d{8}$/.test(code)||!validGTIN(code)))return false;
+  if(formatName==='UPC-A'&&(!/^\\d{12}$/.test(code)||!validGTIN(code)))return false;
+
   const now=Date.now();
   if(candidateCode!==code||now-candidateLastSeen>5000){
     candidateCode=code;candidateCount=1;candidateAt=now;
@@ -179,25 +178,41 @@ function acceptScan(code,format){
   }
   candidateLastSeen=now;
   if(candidateCount<2){
-    $('scanStatus').textContent=formatName+' válido: '+code+'. Confirmando a leitura das barras…';
+    $('scanStatus').textContent=formatName+' válido detectado: '+code+'. Confirmando a leitura…';
     return false;
   }
   if(code===lastScanned&&now-lastScanAt<1500)return false;
   lastScanned=code;lastScanAt=now;currentFormat=formatName;
-  clearCandidate();beep();openModal(code);
+  clearCandidate();
+  beep();openModal(code);
   $('scanStatus').textContent=formatName+' confirmado: '+code;
   return true;
 }
+async function stopActiveCamera(){
+  clearTimeout(scanLoopTimer);
+  scanning= false;
+  if(zxingReader){
+    try{zxingReader.reset();}catch{}
+  }
+  zxingReader=null;scanBusy=false;torchOn=false;
+  if(stream){
+    stream.getTracks().forEach(track=>track.stop());
+    stream=null;
+  }
+  cameraTrack=null;
+  try{$('video').pause();}catch{}
+  $('video').srcObject=null;
+}
 async function configureCameraControls(){
-  if(!scannerControls)return;
+  if(!cameraTrack)return;
   let caps={},settings={};
-  try{caps=scannerControls.streamVideoCapabilitiesGet(()=>true)||{};}catch{}
-  try{settings=scannerControls.streamVideoSettingsGet(()=>true)||{};}catch{}
-  let focusText='foco automático gerenciado pelo celular';
+  try{caps=cameraTrack.getCapabilities?cameraTrack.getCapabilities():{};}catch{}
+  try{settings=cameraTrack.getSettings?cameraTrack.getSettings():{};}catch{}
+  let focusText='foco automático';
   if(Array.isArray(caps.focusMode)&&caps.focusMode.includes('continuous')){
     try{
-      await scannerControls.streamVideoConstraintsApply({advanced:[{focusMode:'continuous'}]});
-      focusText='foco contínuo solicitado';
+      await cameraTrack.applyConstraints({advanced:[{focusMode:'continuous'}]});
+      focusText='foco contínuo';
     }catch{}
   }
   const zoom=caps.zoom;
@@ -206,80 +221,110 @@ async function configureCameraControls(){
     $('zoomRange').value=Number(settings.zoom||zoom.min);$('zoomRange').disabled=false;
     $('zoomValue').textContent=Number($('zoomRange').value).toFixed(1).replace('.',',')+'×';
   }else{$('zoomRange').disabled=true;$('zoomValue').textContent='não disponível';}
-  $('flashToggle').disabled=!scannerControls.switchTorch;
-  $('flashToggle').textContent=scannerControls.switchTorch?'💡 Ligar luz':'💡 Luz indisponível';
+  $('flashToggle').disabled=!caps.torch;
+  $('flashToggle').textContent=caps.torch?'💡 Ligar luz':'💡 Luz indisponível';
   const width=settings.width||$('video').videoWidth,height=settings.height||$('video').videoHeight;
   const selected=cameraDevices.find(device=>device.deviceId===$('cameraSelect').value);
-  $('cameraMeta').textContent=(selected?cameraDisplayName(selected,cameraDevices.indexOf(selected)):'Câmera selecionada')+' • '+(width&&height?width+' × '+height+' px':'resolução automática')+' • '+focusText;
+  const name=$('cameraSelect').value==='__environment__'?'Câmera traseira principal':selected?cameraDisplayName(selected,cameraDevices.indexOf(selected)):'Câmera selecionada';
+  $('cameraMeta').textContent=name+' • '+(width&&height?width+' × '+height+' px':'resolução não informada')+' • '+focusText;
 }
-async function stopActiveCamera(){
-  const controls=scannerControls;scannerControls=null;
-  if(controls){try{await controls.stop();}catch{}}
-  const video=$('video');
-  const media=video.srcObject;
-  if(media&&media.getTracks)media.getTracks().forEach(track=>track.stop());
-  try{video.pause();}catch{}
-  video.srcObject=null;
-  if(zxingReader)try{zxingReader.reset();}catch{}
-  zxingReader=null;torchOn=false;
-}
-async function launchCamera(deviceId){
+async function launchCamera(selection){
   await stopActiveCamera();
   if(!scanning)return;
-  const F=ZXingBrowser.BarcodeFormat;
-  zxingReader=new ZXingBrowser.BrowserMultiFormatReader(undefined,{
-    delayBetweenScanAttempts:100,
-    delayBetweenScanSuccess:250,
-    tryPlayVideoTimeout:7000
-  });
-  zxingReader.possibleFormats=[F.EAN_13,F.EAN_8,F.UPC_A];
   $('cameraStage').style.display='block';$('video').style.display='block';
-  $('scanStatus').textContent='Abrindo a câmera selecionada e ajustando a imagem…';
-  const videoConstraints={
-    width:{ideal:3840},
-    height:{ideal:2160},
+  const deviceConstraint=selection&&selection!=='__environment__'
+    ?{deviceId:{exact:selection}}
+    :{facingMode:{ideal:'environment'}};
+  const preferred={
+    ...deviceConstraint,
+    width:{ideal:1920},
+    height:{ideal:1080},
     frameRate:{ideal:30,max:30}
   };
-  if(deviceId)videoConstraints.deviceId={exact:deviceId};
-  else videoConstraints.facingMode={ideal:'environment'};
-  scannerControls=await zxingReader.decodeFromConstraints(
-    {video:videoConstraints,audio:false},
-    $('video'),
-    (result,error)=>{
-      if(!scanning||$('modal').style.display==='flex'||!result)return;
-      acceptScan(result.getText(),result.getBarcodeFormat());
-    }
-  );
+  $('scanStatus').textContent='Abrindo '+(selection==='__environment__'?'a câmera traseira principal':'a câmera selecionada')+'…';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:preferred,audio:false});
+  }catch(firstError){
+    // Fall back to native camera defaults if the phone rejects the requested resolution.
+    stream=await navigator.mediaDevices.getUserMedia({video:deviceConstraint,audio:false});
+  }
+  cameraTrack=stream.getVideoTracks()[0];
+  $('video').srcObject=stream;
+  $('video').setAttribute('playsinline','');
+  $('video').muted=true;
+  await $('video').play();
+
+  const F=ZXing.BarcodeFormat;
+  const hints=new Map();
+  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A]);
+  hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  zxingReader=new ZXing.BrowserMultiFormatReader(hints);
+  scanAttempts=0;lastReaderError='';
   await configureCameraControls();
-  $('scanStatus').textContent='Leitor de barras pronto. Centralize o código inteiro na faixa e aguarde o foco.';
+  $('scanStatus').textContent='Leitor de barras ativo. Aponte para as barras e mantenha o celular firme.';
+  scanning=true;
+  scanLoop();
 }
 async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia||!navigator.mediaDevices?.enumerateDevices){
-    alert('Este navegador não permite listar e selecionar as câmeras. Use a versão atual do Chrome.');
+    alert('Este navegador não permite acessar/listar as câmeras. Use o Chrome atualizado.');
     return;
   }
   $('start').disabled=true;$('stop').disabled=false;$('cameraSelect').disabled=true;
   $('cameraStage').style.display='block';$('video').style.display='block';
   scanning=true;lastScanned='';clearCandidate();
   try{
-    $('scanStatus').textContent='Preparando o leitor de barras e identificando as câmeras do celular…';
+    $('scanStatus').textContent='Carregando o leitor de códigos…';
     const loaded=await loadZXingBrowser();
-    if(!loaded)throw new Error('Não foi possível carregar o leitor. Verifique a conexão com a internet.');
+    if(!loaded)throw new Error('A biblioteca de leitura não carregou. Confira a internet e tente novamente.');
     await discoverCameras();
     await launchCamera($('cameraSelect').value);
+    $('cameraSelect').disabled=false;
   }catch(error){
-    await stopActiveCamera();scanning=false;
+    await stopActiveCamera();
+    scanning=false;
     $('start').disabled=false;$('stop').disabled=true;
     $('cameraStage').style.display='none';$('video').style.display='none';
-    $('scanStatus').textContent='Não foi possível iniciar: '+(error.message||error);
-    alert('Não foi possível iniciar a câmera/leitor. '+(error.message||error));
+    $('scanStatus').textContent='Falha ao iniciar o leitor: '+(error.message||error);
+    alert('Não foi possível iniciar o leitor. '+(error.message||error));
+  }
+}
+async function scanLoop(){
+  if(!scanning||!zxingReader||scanBusy)return;
+  if($('modal').style.display==='flex'){
+    scanLoopTimer=setTimeout(scanLoop,180);
+    return;
+  }
+  scanBusy=true;
+  try{
+    const result=await zxingReader.decodeFromVideoElement($('video'));
+    if(result){
+      const format=result.getBarcodeFormat();
+      const value=result.getText();
+      acceptScan(value,format);
+    }
+  }catch(error){
+    const name=error?.name||error?.constructor?.name||'Erro de leitura';
+    if(!/NotFound|Checksum|Format/i.test(name)){
+      lastReaderError=name;
+      $('scanStatus').textContent='Leitor ativo, mas ocorreu uma falha: '+name+'. Tente outra câmera.';
+    }else{
+      scanAttempts++;
+      if(scanAttempts%15===0){
+        const width=$('video').videoWidth,height=$('video').videoHeight;
+        $('scanStatus').textContent='Analisando as barras… '+scanAttempts+' tentativas • '+(width&&height?width+' × '+height+' px':'imagem da câmera');
+      }
+    }
+  }finally{
+    scanBusy=false;
+    if(scanning)scanLoopTimer=setTimeout(scanLoop,140);
   }
 }
 async function stopCamera(){
   scanning=false;clearTimeout(zoomTimer);clearCandidate();
   await stopActiveCamera();
   $('cameraStage').style.display='none';$('video').style.display='none';
-  $('start').disabled=false;$('stop').disabled=true;
+  $('start').disabled=false;$('stop').disabled=true;$('cameraSelect').disabled=false;
   $('flashToggle').disabled=true;$('flashToggle').textContent='💡 Luz';
   $('zoomRange').disabled=true;$('zoomValue').textContent='1,0×';$('cameraMeta').textContent='';
   $('scanStatus').textContent='Câmera parada.';
@@ -290,22 +335,28 @@ $('cameraSelect').onchange=async()=>{
     clearCandidate();
     await launchCamera($('cameraSelect').value);
   }catch(error){
-    $('scanStatus').textContent='Não foi possível abrir essa câmera: '+(error.message||error)+'. Selecione outra opção.';
+    $('scanStatus').textContent='Não foi possível abrir essa câmera: '+(error.message||error)+'. Escolha outra opção.';
   }
 };
 $('flashToggle').onclick=async()=>{
-  if(!scannerControls?.switchTorch)return;
+  if(!cameraTrack)return;
   try{
-    torchOn=!torchOn;await scannerControls.switchTorch(torchOn);
+    const caps=cameraTrack.getCapabilities?cameraTrack.getCapabilities():{};
+    if(!caps.torch)throw new Error('Lanterna não disponível.');
+    torchOn=!torchOn;
+    await cameraTrack.applyConstraints({advanced:[{torch:torchOn}]});
     $('flashToggle').textContent=torchOn?'💡 Desligar luz':'💡 Ligar luz';
-  }catch(e){torchOn=false;$('scanStatus').textContent='A lanterna não pôde ser acionada nesta câmera.';}
+  }catch(e){
+    torchOn=false;
+    $('scanStatus').textContent='A lanterna não pôde ser acionada nesta câmera.';
+  }
 };
 $('zoomRange').oninput=()=>{
   $('zoomValue').textContent=Number($('zoomRange').value).toFixed(1).replace('.',',')+'×';
   clearTimeout(zoomTimer);
   zoomTimer=setTimeout(async()=>{
-    if(!scannerControls)return;
-    try{await scannerControls.streamVideoConstraintsApply({advanced:[{zoom:Number($('zoomRange').value)}]});}
+    if(!cameraTrack)return;
+    try{await cameraTrack.applyConstraints({advanced:[{zoom:Number($('zoomRange').value)}]});}
     catch{$('scanStatus').textContent='O zoom não pôde ser ajustado nesta câmera.';}
   },120);
 };
