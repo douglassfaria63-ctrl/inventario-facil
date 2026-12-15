@@ -3,13 +3,15 @@
 Aplicação web instalável (PWA) para apoiar inventários físicos de supermercado e varejo.
 
 ## Recursos
-- Leitura pela câmera com dois decodificadores EAN-13 (nativo do navegador e ZXing auxiliar)
-- Exige duas leituras válidas iguais antes de abrir a contagem e rejeita leituras conflitantes
+- Leitura das barras por meio da biblioteca ZXing Browser, usando decodificação contínua de quadros da câmera
+- Seleção manual entre as câmeras físicas que o navegador disponibiliza, com preferência inicial por câmera traseira principal
+- Solicitação de resolução de até 3840 × 2160 (4K) quando suportada, foco contínuo, zoom e lanterna quando disponíveis
+- Exige duas leituras válidas iguais antes de abrir a contagem
 - Campo de quantidade começa vazio; o usuário precisa informar a contagem antes de salvar
 - Ao reler um produto já contado, mostra a quantidade anterior como referência e permite somar ou substituir
 - Validação do dígito verificador e exigência de três leituras idênticas antes de aceitar um código
 - Conferência e correção manual do código lido antes de salvar a quantidade
-- Leituras de 12 dígitos e outros formatos são rejeitadas pela câmera; podem ser informadas manualmente
+- Aceita EAN-13, EAN-8 e UPC-A; valida o dígito verificador nos formatos GTIN correspondentes
 - Solicitação preferencial de câmera traseira e resolução de até 1920 × 1080, quando o aparelho permite
 - Uso de foco contínuo, zoom e lanterna quando disponíveis no navegador e na câmera
 - Validação do dígito verificador do EAN-13 para rejeitar leituras incompletas
