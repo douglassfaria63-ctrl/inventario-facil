@@ -17,7 +17,7 @@ Aplicação web instalável (PWA) para apoiar inventários físicos de supermerc
 - Quantidades são armazenadas com unidade. Produtos existentes mantêm a unidade ao somar, e o app bloqueia soma entre unidades diferentes.
 - Para unir celulares sem sincronização online, salve o mesmo nome de inventário em todos e defina uma área por celular. Em cada um, use **Pacote para consolidar (JSON)**; no computador, importe os arquivos em [Consolidar inventários](https://douglassfaria63-ctrl.github.io/inventario-facil/consolidar.html) e baixe um único Excel. A consolidação acontece no navegador do computador; os arquivos não são enviados ao servidor.
 - Ao reler um produto já contado, identifica a duplicidade e prioriza somar a nova quantidade ao total anterior. A substituição fica disponível ao editar o registro.
-- Permite editar registros e informar códigos manualmente.
+- Permite editar registros, apagar um item individual sem limpar os demais e informar códigos manualmente.
 - Cadastro opcional de produtos por CSV (código;descrição).
 - Exportação Excel (.xls compatível) com código de barras preservado como texto e quantidade inventariada em coluna numérica. No APK Android, o sistema pergunta onde salvar; no navegador, o download segue o comportamento da plataforma.
 - Backup e restauração em JSON. O backup restaura os dados em um aparelho; pacotes de consolidação são arquivos separados que o utilitário do computador combina.
