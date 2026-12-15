@@ -3,7 +3,10 @@
 Aplicação web instalável (PWA) para apoiar inventários físicos de supermercado e varejo.
 
 ## Recursos
-- Leitura pela câmera com prioridade para códigos EAN-13 (inclusive produtos cujos códigos começam com 789 ou 790)
+- Leitura pela câmera restrita a EAN-13 (inclusive produtos cujos códigos começam com 789 ou 790)
+- Validação do dígito verificador e exigência de três leituras idênticas antes de aceitar um código
+- Conferência e correção manual do código lido antes de salvar a quantidade
+- Leituras de 12 dígitos e outros formatos são rejeitadas pela câmera; podem ser informadas manualmente
 - Solicitação preferencial de câmera traseira e resolução de até 1920 × 1080, quando o aparelho permite
 - Uso de foco contínuo, zoom e lanterna quando disponíveis no navegador e na câmera
 - Validação do dígito verificador do EAN-13 para rejeitar leituras incompletas
