@@ -1,6 +1,6 @@
 {
-  "name": "Inventário Fácil — Controle de Estoque",
-  "short_name": "Inventário Fácil",
+  "name": "Inventário",
+  "short_name": "Inventário",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
