@@ -136,7 +136,7 @@ async function scanLoop(){
       }else if(zxingReader){
         try{
           const result=await zxingReader.decodeFromVideoElement($('video'));
-          if(result)acceptScan(result.getText(),result.getBarcodeFormat?.());
+          if(result){const type=result.getBarcodeFormat?.();const fmt=(type===ZXing.BarcodeFormat.EAN_13||String(type||'').toLowerCase().includes('ean_13'))?'ean_13':String(type||'');acceptScan(result.getText(),fmt);}
         }catch{}
       }
     }catch{}
@@ -179,6 +179,7 @@ $('zoomRange').oninput=()=>{
 };
 function stopCamera(){
   scanning=false;clearTimeout(scanLoopTimer);clearTimeout(zoomTimer);
+  if(zxingReader)try{zxingReader.reset()}catch{}
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=null;cameraTrack=null;detector=null;zxingReader=null;scanBusy=false;torchOn=false;
   $('video').srcObject=null;$('cameraStage').style.display='none';$('video').style.display='none';
