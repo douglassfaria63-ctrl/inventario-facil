@@ -1,5 +1,5 @@
-const CACHE = "inventario-facil-v16";
-const FILES = ["./", "./index.html", "./manifest.webmanifest"];
+const CACHE = "inventario-facil-v17";
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./consolidar.html"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
   self.skipWaiting();
@@ -12,3 +12,4 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
 });
+
