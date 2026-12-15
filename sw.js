@@ -1,4 +1,4 @@
-const CACHE = "inventario-facil-v6";
+const CACHE = "inventario-facil-v7";
 const FILES = ["./", "./index.html", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
