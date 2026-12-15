@@ -14,7 +14,7 @@ Aplicação web instalável (PWA) para apoiar inventários físicos de supermerc
 ## Inventário
 - Campo de quantidade começa vazio; é obrigatório informar a quantidade antes de salvar.
 - O CSV de produtos aceita código, descrição e unidade padrão (`codigo;descricao;unidade`); tocar em Importar CSV abre o seletor de arquivos, e a importação começa após escolher o arquivo. A mesma consulta vale para código digitado e leitura pela câmera.
-- Quantidades são armazenadas com unidade. Produtos existentes mantêm a unidade ao somar, e o app bloqueia soma entre unidades diferentes.
+- Quantidades são armazenadas em un (unidade) ou kg. Ao alterar a unidade de um produto existente, o app exige salvar um novo total em vez de somar medidas diferentes.
 - Para unir celulares sem sincronização online, salve o mesmo nome de inventário em todos e defina uma área por celular. Em cada um, use **Pacote para consolidar (JSON)**; no computador, importe os arquivos em [Consolidar inventários](https://douglassfaria63-ctrl.github.io/inventario-facil/consolidar.html) e baixe um único Excel. A consolidação acontece no navegador do computador; os arquivos não são enviados ao servidor.
 - Ao reler um produto já contado, identifica a duplicidade e prioriza somar a nova quantidade ao total anterior. A substituição fica disponível ao editar o registro.
 - Permite editar registros, apagar um item individual sem limpar os demais e informar códigos manualmente.
