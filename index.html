@@ -12,7 +12,7 @@ main{max-width:850px;margin:auto;padding:14px;display:grid;gap:12px}.card{backgr
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#eef5f8;padding:12px;border-radius:12px;text-align:center}.stat b{font-size:22px;display:block}.stat span{font-size:12px;color:var(--muted)}
 button,input{font:inherit;border-radius:11px;border:1px solid var(--line);padding:12px;background:#fff;color:var(--text)}button{cursor:pointer;font-weight:650}button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}button.soft{background:var(--pale);color:var(--navy)}button.danger{color:var(--red)}button:disabled{opacity:.45}
 label{display:block;font-size:13px;color:var(--muted);margin:8px 0 5px}input{width:100%}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
-#video{width:100%;max-height:360px;object-fit:cover;border-radius:12px;background:#111;display:none}#scanStatus{padding:10px;background:#eef5f8;border-radius:10px;margin:10px 0;font-size:14px}
+.cameraStage{display:none;position:relative;width:100%;overflow:hidden;border-radius:14px;background:#111;margin-top:10px}\n#video{width:100%;max-height:min(52vh,460px);object-fit:contain;border-radius:14px;background:#111;display:none}\n.scanFrame{position:absolute;left:5%;top:50%;transform:translateY(-50%);width:90%;height:86px;border:2px solid #fff;border-radius:9px;box-shadow:0 0 0 999px #0002;pointer-events:none}\n.scanFrame:after{content:"Alinhe as barras nesta faixa";position:absolute;left:50%;top:calc(100% + 9px);transform:translateX(-50%);width:max-content;max-width:95%;padding:4px 8px;border-radius:6px;background:#102b42dd;color:white;font-size:11px}\n.cameraTools{margin-top:8px}\n.zoomControl{display:flex;align-items:center;gap:8px;flex:2;margin:0;font-size:13px}\n.zoomControl input{padding:0;flex:1;min-width:70px}\n#cameraMeta{margin-top:6px;min-height:18px}#scanStatus{padding:10px;background:#eef5f8;border-radius:10px;margin:10px 0;font-size:14px}
 .item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item code{display:block;color:var(--muted);word-break:break-all}.qty{font-size:20px;font-weight:750;white-space:nowrap}
 #modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:9}#sheet{background:#fff;border-radius:20px;padding:20px;width:min(100%,520px);box-shadow:0 15px 50px #0003}#sheet h2{margin-bottom:4px}.qtyinput{font-size:28px;text-align:center;font-weight:bold}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30px}
@@ -23,7 +23,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30p
 <main>
 <section class="card wide"><div class="stats"><div class="stat"><b id="productsN">0</b><span>Códigos contados</span></div><div class="stat"><b id="unitsN">0</b><span>Unidades registradas</span></div><div class="stat"><b id="readsN">0</b><span>Lançamentos</span></div></div></section>
 <section class="card"><h2>Identificação da contagem</h2><label>Nome da contagem</label><input id="session" placeholder="Ex.: Inventário geral — dezembro"><div class="row" style="margin-top:10px"><button class="soft" id="newSession">Nova contagem</button><button id="saveSession">Salvar nome</button></div><p class="muted">Os dados ficam guardados neste navegador/dispositivo. Exporte backups frequentemente.</p></section>
-<section class="card"><h2>Identificar produto</h2><div class="row"><button class="primary" id="start">📷 Ler código de barras</button><button id="stop" disabled>Parar</button></div><video id="video" playsinline></video><div id="scanStatus">Câmera parada. Você também pode digitar o código manualmente.</div><label>Código de barras (entrada manual)</label><div class="row"><input id="manual" placeholder="Digite ou cole o código"><button class="primary" id="manualBtn">Registrar</button></div><p class="muted">A câmera exige HTTPS e permissão do navegador. O leitor usa BarcodeDetector ou, como alternativa, ZXing via CDN.</p></section>
+<section class="card"><h2>Identificar produto</h2><div class="row"><button class="primary" id="start">📷 Ler código de barras</button><button id="stop" disabled>Parar</button></div><div class="cameraStage" id="cameraStage"><video id="video" playsinline autoplay muted></video><div class="scanFrame" aria-hidden="true"></div></div><div class="row cameraTools"><button id="flashToggle" disabled>💡 Luz</button><label class="zoomControl">Zoom <input id="zoomRange" type="range" min="1" max="1" step="0.1" value="1" disabled><span id="zoomValue">1,0×</span></label></div><div id="cameraMeta" class="muted"></div><div id="scanStatus">Câmera parada. Você também pode digitar o código manualmente.</div><label>Código de barras (entrada manual)</label><div class="row"><input id="manual" placeholder="Digite ou cole o código"><button class="primary" id="manualBtn">Registrar</button></div><p class="muted">Leitura otimizada para EAN-13 (13 dígitos, incluindo códigos iniciados em 789 ou 790). Mantenha o código inteiro dentro da faixa, aproxime até focar e use o zoom ou a luz quando disponíveis. A câmera exige HTTPS e permissão.</p></section>
 <section class="card"><h2>Cadastro de produtos (opcional)</h2><p class="muted">Importe CSV com código;descrição (ou code;description) para exibir o nome do produto ao ler o código.</p><input type="file" id="catalogFile" accept=".csv,text/csv"><button id="importCatalog" style="margin-top:8px;width:100%">Importar CSV de produtos</button><div id="catalogMsg" class="muted"></div></section>
 <section class="card wide"><div class="row"><h2 style="flex:2;margin:0">Contagem registrada</h2><input id="filter" placeholder="Filtrar código/descrição" style="max-width:260px"></div><div id="items"></div><div class="row" style="margin-top:12px"><button class="primary" id="exportCsv">Exportar CSV/Excel</button><button id="backup">Backup JSON</button><button id="restore">Restaurar backup</button><input type="file" id="restoreFile" accept=".json" hidden></div><div class="row" style="margin-top:8px"><button class="danger" id="clear">Apagar registros desta contagem</button></div></section>
 <section class="card wide"><h2>Conferência e segurança dos dados</h2><p class="muted">Faça backup frequente e teste com códigos reais antes do inventário oficial. Não use simultaneamente em vários celulares: os dados não sincronizam entre dispositivos.</p></section>
@@ -33,7 +33,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30p
 <script>
 const $=id=>document.getElementById(id);
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-let records=read('almox_records',{}),catalog=read('almox_catalog',{}),logs=read('almox_logs',[]),currentCode='',stream=null,detector=null,scanning=false,zxingReader=null,lastScanned='',lastScanAt=0;
+let records=read('almox_records',{}),catalog=read('almox_catalog',{}),logs=read('almox_logs',[]),currentCode='',stream=null,detector=null,scanning=false,zxingReader=null,lastScanned='',lastScanAt=0,cameraTrack=null,scanLoopTimer=null,scanBusy=false,torchOn=false,zoomTimer=null;
 function persist(){localStorage.setItem('almox_records',JSON.stringify(records));localStorage.setItem('almox_catalog',JSON.stringify(catalog));localStorage.setItem('almox_logs',JSON.stringify(logs));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function label(code){return catalog[code]?.name||''}
@@ -54,10 +54,138 @@ $('restoreFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0]
 $('clear').onclick=()=>{if(confirm('Apagar todos os registros e lançamentos desta contagem? Faça backup antes.')){records={};logs=[];persist()}};
 function parseCSV(text){let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);return lines.map(line=>{let out=[],cur='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'&&line[i+1]==='"'&&q){cur+='"';i++}else if(c==='"')q=!q;else if((c===','||c===';')&&!q){out.push(cur);cur=''}else cur+=c}out.push(cur);return out})}
 $('importCatalog').onclick=async()=>{let f=$('catalogFile').files[0];if(!f)return alert('Selecione um CSV.');let rows=parseCSV(await f.text()),start=/code|código|barcode/i.test(rows[0]?.[0]||'')?1:0;for(let i=start;i<rows.length;i++){let code=(rows[i][0]||'').trim(),name=(rows[i][1]||'').trim();if(code)catalog[code]={name}}localStorage.setItem('almox_catalog',JSON.stringify(catalog));$('catalogMsg').textContent='Cadastro importado: '+Object.keys(catalog).length+' códigos.';render()};
-async function startCamera(){if(!navigator.mediaDevices?.getUserMedia)return alert('Este navegador não permite acesso à câmera.');try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('video').srcObject=stream;$('video').style.display='block';await $('video').play();scanning=true;$('start').disabled=true;$('stop').disabled=false;$('scanStatus').textContent='Câmera ativa. Aponte para um código de barras.';if('BarcodeDetector'in window){try{detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code']})}catch{detector=new BarcodeDetector()}scanLoop()}else await loadZXing()}catch(e){alert('Não foi possível abrir a câmera: '+e.message)}}
-async function scanLoop(){if(!scanning||!detector)return;try{if($('modal').style.display!=='flex'){let hits=await detector.detect($('video'));if(hits.length){let code=hits[0].rawValue,now=Date.now();if(code&&(code!==lastScanned||now-lastScanAt>1600)){lastScanned=code;lastScanAt=now;beep();openModal(code);$('scanStatus').textContent='Código lido: '+code}}}}catch{}requestAnimationFrame(scanLoop)}
-async function loadZXing(){$('scanStatus').textContent='Carregando leitor alternativo…';let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>{try{zxingReader=new ZXing.BrowserMultiFormatReader();zxingReader.decodeFromVideoDevice(undefined,$('video'),(result)=>{if(result&&scanning&&$('modal').style.display!=='flex'){let code=result.getText(),now=Date.now();if(code&&(code!==lastScanned||now-lastScanAt>1600)){lastScanned=code;lastScanAt=now;beep();openModal(code)}}})}catch{$('scanStatus').textContent='Leitor alternativo indisponível. Digite o código manualmente.'}};s.onerror=()=>$('scanStatus').textContent='Falha ao carregar leitor. Use entrada manual.';document.head.appendChild(s)}
-function stopCamera(){scanning=false;if(zxingReader)try{zxingReader.reset()}catch{}if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').style.display='none';$('start').disabled=false;$('stop').disabled=true;$('scanStatus').textContent='Câmera parada.'}
+function validEAN13(value){
+  if(!/^\\d{13}$/.test(value))return false;
+  let sum=0;
+  for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);
+  return (10-(sum%10))%10===Number(value[12]);
+}
+function acceptScan(code,format){
+  code=String(code||'').trim().replace(/\\s+/g,'');
+  if(!code)return;
+  const fmt=String(format||'').toLowerCase();
+  if(fmt==='ean_13'&&!validEAN13(code)){
+    $('scanStatus').textContent='Leitura EAN-13 incompleta ou com dígito verificador inválido. Ajuste o foco e tente novamente.';
+    return;
+  }
+  const now=Date.now();
+  if(code===lastScanned&&now-lastScanAt<1100)return;
+  lastScanned=code;lastScanAt=now;
+  beep();openModal(code);
+  $('scanStatus').textContent='Código reconhecido: '+code+(fmt==='ean_13'?' • EAN-13 válido':'');
+}
+async function configureCameraControls(){
+  const caps=cameraTrack?.getCapabilities?cameraTrack.getCapabilities():{};
+  const settings=cameraTrack?.getSettings?cameraTrack.getSettings():{};
+  let focusText='foco automático do aparelho';
+  if(Array.isArray(caps.focusMode)&&caps.focusMode.includes('continuous')){
+    try{await cameraTrack.applyConstraints({advanced:[{focusMode:'continuous'}]});focusText='foco contínuo ativado';}catch{}
+  }
+  const zoom=caps.zoom;
+  if(zoom&&Number.isFinite(zoom.min)&&Number.isFinite(zoom.max)&&zoom.max>zoom.min){
+    $('zoomRange').min=zoom.min;$('zoomRange').max=zoom.max;$('zoomRange').step=zoom.step||0.1;
+    $('zoomRange').value=Number(settings.zoom||zoom.min);$('zoomRange').disabled=false;
+    $('zoomValue').textContent=Number($('zoomRange').value).toFixed(1).replace('.',',')+'×';
+  }else{$('zoomRange').disabled=true;$('zoomValue').textContent='não disponível';}
+  $('flashToggle').disabled=!caps.torch;
+  $('flashToggle').textContent=caps.torch?'💡 Ligar luz':'💡 Luz indisponível';
+  const width=settings.width||$('video').videoWidth,height=settings.height||$('video').videoHeight;
+  $('cameraMeta').textContent='Imagem recebida: '+(width&&height?width+' × '+height+' px':'resolução automática')+' • '+focusText;
+}
+async function startCamera(){
+  if(!navigator.mediaDevices?.getUserMedia)return alert('Este navegador não permite acesso à câmera.');
+  try{
+    const preferred={facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}};
+    try{stream=await navigator.mediaDevices.getUserMedia({video:preferred,audio:false});}
+    catch{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});}
+    cameraTrack=stream.getVideoTracks()[0];
+    $('video').srcObject=stream;$('cameraStage').style.display='block';$('video').style.display='block';
+    await $('video').play();
+    scanning=true;$('start').disabled=true;$('stop').disabled=false;lastScanned='';
+    await configureCameraControls();
+    const supported=window.BarcodeDetector&&BarcodeDetector.getSupportedFormats?await BarcodeDetector.getSupportedFormats().catch(()=>[]):[];
+    const preferredFormats=['ean_13','ean_8','upc_a','upc_e','code_128','itf'];
+    const formats=preferredFormats.filter(f=>supported.includes(f));
+    if(formats.includes('ean_13')){
+      try{detector=new BarcodeDetector({formats});}
+      catch{detector=null;}
+    }
+    if(detector){
+      $('scanStatus').textContent='Leitor EAN-13 pronto. Centralize as barras na faixa e aguarde o foco.';
+    }else{
+      $('scanStatus').textContent='Preparando leitor de códigos EAN-13…';
+      await loadZXing();
+    }
+    if(scanning)scanLoop();
+  }catch(e){
+    stopCamera();
+    alert('Não foi possível abrir a câmera. Verifique a permissão do navegador e tente novamente. Detalhe: '+e.message);
+  }
+}
+async function scanLoop(){
+  if(!scanning)return;
+  if($('modal').style.display!=='flex'&&!scanBusy){
+    scanBusy=true;
+    try{
+      if(detector){
+        const hits=await detector.detect($('video'));
+        if(hits.length){
+          const hit=hits.find(x=>x.format==='ean_13')||hits[0];
+          acceptScan(hit.rawValue,hit.format);
+        }
+      }else if(zxingReader){
+        try{
+          const result=await zxingReader.decodeFromVideoElement($('video'));
+          if(result)acceptScan(result.getText(),result.getBarcodeFormat?.());
+        }catch{}
+      }
+    }catch{}
+    finally{scanBusy=false;}
+  }
+  if(scanning)scanLoopTimer=setTimeout(scanLoop,180);
+}
+async function loadZXing(){
+  $('scanStatus').textContent='Carregando leitor EAN-13 alternativo…';
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+  s.onload=()=>{
+    try{
+      const hints=new Map();
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.ITF]);
+      hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+      zxingReader=new ZXing.BrowserMultiFormatReader(hints);
+      $('scanStatus').textContent='Leitor EAN-13 alternativo pronto. Centralize as barras e aguarde o foco.';
+    }catch(e){$('scanStatus').textContent='Leitor alternativo indisponível. Digite o código manualmente.';}
+  };
+  s.onerror=()=>{$('scanStatus').textContent='Não foi possível carregar o leitor. Use a entrada manual.';};
+  document.head.appendChild(s);
+}
+$('flashToggle').onclick=async()=>{
+  if(!cameraTrack)return;
+  try{
+    torchOn=!torchOn;
+    await cameraTrack.applyConstraints({advanced:[{torch:torchOn}]});
+    $('flashToggle').textContent=torchOn?'💡 Desligar luz':'💡 Ligar luz';
+  }catch(e){torchOn=false;$('scanStatus').textContent='A lanterna não pôde ser acionada neste aparelho.';}
+};
+$('zoomRange').oninput=()=>{
+  $('zoomValue').textContent=Number($('zoomRange').value).toFixed(1).replace('.',',')+'×';
+  clearTimeout(zoomTimer);
+  zoomTimer=setTimeout(async()=>{
+    if(!cameraTrack)return;
+    try{await cameraTrack.applyConstraints({advanced:[{zoom:Number($('zoomRange').value)}]});}
+    catch{$('scanStatus').textContent='O zoom não pôde ser ajustado neste aparelho.';}
+  },120);
+};
+function stopCamera(){
+  scanning=false;clearTimeout(scanLoopTimer);clearTimeout(zoomTimer);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;cameraTrack=null;detector=null;zxingReader=null;scanBusy=false;torchOn=false;
+  $('video').srcObject=null;$('cameraStage').style.display='none';$('video').style.display='none';
+  $('start').disabled=false;$('stop').disabled=true;$('flashToggle').disabled=true;$('flashToggle').textContent='💡 Luz';
+  $('zoomRange').disabled=true;$('zoomValue').textContent='1,0×';$('cameraMeta').textContent='';
+  $('scanStatus').textContent='Câmera parada.';
+}
 function beep(){try{let a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.05;o.start();o.stop(a.currentTime+.08)}catch{}}
 $('start').onclick=startCamera;$('stop').onclick=stopCamera;render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
