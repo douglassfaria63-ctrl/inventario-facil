@@ -1,4 +1,4 @@
-# Inventário Fácil — Controle de Estoque
+# Inventário — Controle de Estoque
 
 Aplicação web instalável (PWA) para apoiar inventários físicos de supermercado e varejo.
 
