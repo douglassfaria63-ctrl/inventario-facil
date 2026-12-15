@@ -12,3 +12,7 @@ O botão do scanner detecta AndroidInventory.scanBarcode() no WebView. ScannerAc
 
 ## Limitações
 É uma base inicial, não APK compilado/testado em dispositivo. Não inclui Gradle Wrapper. O site remoto precisa estar online; os dados seguem no armazenamento local do WebView. Validar permissões, foco, performance e compatibilidade em aparelho real. Ainda não inclui GS1 parsing, sincronização multiusuário ou controles torch/zoom.
+
+
+A versão 1.3 implementa o seletor de arquivos do WebView para importar CSV no Android. Para usar essa correção no APK, compile e instale a nova versão.
+
