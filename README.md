@@ -19,7 +19,7 @@ Aplicação web instalável (PWA) para apoiar inventários físicos de supermerc
 - Ao reler um produto já contado, identifica a duplicidade e prioriza somar a nova quantidade ao total anterior. A substituição fica disponível ao editar o registro.
 - Permite editar registros, apagar um item individual sem limpar os demais e informar códigos manualmente.
 - Cadastro opcional de produtos por CSV (código;descrição).
-- Exportação Excel (.xls compatível) com código de barras preservado como texto e quantidade inventariada em coluna numérica. No APK Android, o sistema pergunta onde salvar; no navegador, o download segue o comportamento da plataforma.
+- Exportação Excel (.xls compatível) com setor, código de barras preservado como texto e quantidade inventariada em coluna numérica. No APK Android, o sistema pergunta onde salvar; no navegador, o download segue o comportamento da plataforma.
 - Backup e restauração em JSON. O backup restaura os dados em um aparelho; pacotes de consolidação são arquivos separados que o utilitário do computador combina.
 
 ## Publicação
